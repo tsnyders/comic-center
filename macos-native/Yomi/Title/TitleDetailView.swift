@@ -84,6 +84,9 @@ private struct TitleDetailScreen: View {
             .disabled(!detail.canRefresh || detail.isRefreshing)
         }
         ToolbarItem(placement: .primaryAction) {
+            ReadingModeMenu(detail: detail)
+        }
+        ToolbarItem(placement: .primaryAction) {
             Button {
                 if let url = detail.page?.manga.url { openURL(url) }
             } label: {
@@ -91,6 +94,42 @@ private struct TitleDetailScreen: View {
             }
             .help("Open in Browser")
             .disabled(detail.page?.manga.url == nil)
+        }
+    }
+}
+
+/// The title's reading direction, stored per title; the reader (step 5) follows it.
+private struct ReadingModeMenu: View {
+    let detail: TitleDetailModel
+
+    private var mode: Binding<MangaRecord.ReadingMode> {
+        Binding(
+            get: { detail.page?.manga.effectiveReadingMode ?? .rightToLeft },
+            set: { detail.setReadingMode($0) })
+    }
+
+    var body: some View {
+        Menu {
+            Picker("Reading Direction", selection: mode) {
+                ForEach(MangaRecord.ReadingMode.allCases, id: \.self) { mode in
+                    Text(mode.menuTitle).tag(mode)
+                }
+            }
+            .pickerStyle(.inline)
+        } label: {
+            Label("Reading Direction", systemImage: "arrow.left.arrow.right")
+        }
+        .help("Reading Direction")
+        .disabled(detail.page == nil)
+    }
+}
+
+extension MangaRecord.ReadingMode {
+    var menuTitle: String {
+        switch self {
+        case .leftToRight: "Left to Right"
+        case .rightToLeft: "Right to Left"
+        case .vertical: "Vertical Scroll"
         }
     }
 }

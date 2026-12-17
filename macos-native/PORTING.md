@@ -82,6 +82,10 @@ download(id INTEGER PK, chapterRowID UNIQUE REFERENCES chapter ON DELETE CASCADE
 source_setting(sourceId, key, value JSON, PRIMARY KEY(sourceId, key))
 ```
 
+Migration `v2` (title screen) adds `chapter.isRemoved BOOL NOT NULL DEFAULT 0` (the source no
+longer lists the chapter; its read state is kept) and `manga.readingMode TEXT` (leftToRight,
+rightToLeft or vertical; NULL follows the source's default).
+
 - Records: `MangaRecord`, `ChapterRecord`, … as `FetchableRecord & PersistableRecord`.
 - The Isar `(mangaId, sourceChapterId)` uniqueness, enforced in Dart code, becomes a real `UNIQUE` constraint.
 - Categories become a join table instead of a string list on the manga.

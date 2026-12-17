@@ -88,6 +88,10 @@ public final class AppDatabase: Sendable {
             try db.alter(table: "chapter") { t in
                 t.add(column: "isRemoved", .boolean).notNull().defaults(to: false)
             }
+            // The reading direction chosen for a title; NULL follows the source's default.
+            try db.alter(table: "manga") { t in
+                t.add(column: "readingMode", .text)
+            }
         }
         return migrator
     }

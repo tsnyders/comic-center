@@ -112,3 +112,25 @@ extension ChapterRecord {
         return number == number.rounded() && abs(number) < 1e15 ? String(Int64(number)) : String(number)
     }
 }
+
+extension MangaRecord {
+    /// Asura Scans publishes long-strip manhwa: vertical. Other sources default to
+    /// right to left, as manga is read.
+    public var defaultReadingMode: ReadingMode {
+        sourceID == "asurascans_en" ? .vertical : .rightToLeft
+    }
+
+    /// The direction the reader uses.
+    public var effectiveReadingMode: ReadingMode {
+        readingMode ?? defaultReadingMode
+    }
+}
+
+extension AppDatabase {
+    /// Sets a title's reading direction; nil goes back to the source's default.
+    public func setReadingMode(_ mode: MangaRecord.ReadingMode?, mangaID: Int64) async throws {
+        try await writer.write { db in
+            try db.execute(sql: "UPDATE manga SET readingMode = ? WHERE id = ?", arguments: [mode, mangaID])
+        }
+    }
+}

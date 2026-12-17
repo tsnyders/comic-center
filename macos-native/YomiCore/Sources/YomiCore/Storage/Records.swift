@@ -2,6 +2,7 @@ import Foundation
 import GRDB
 
 extension MangaStatus: DatabaseValueConvertible {}
+extension MangaRecord.ReadingMode: DatabaseValueConvertible {}
 
 /// A title the app knows about: in the library, or opened once and cached.
 public struct MangaRecord: Codable, Sendable, Hashable, FetchableRecord, MutablePersistableRecord {
@@ -32,6 +33,13 @@ public struct MangaRecord: Codable, Sendable, Hashable, FetchableRecord, Mutable
     public var lastChapterNumber: Double?
     public var lastPage: Int
     public var lastReadAt: Date?
+    /// The direction chosen on the title screen (schema v2); nil follows `defaultReadingMode`.
+    public var readingMode: ReadingMode?
+
+    /// How the reader lays out pages. Nested so the name cannot clash with a system type.
+    public enum ReadingMode: String, Codable, Sendable, CaseIterable {
+        case leftToRight, rightToLeft, vertical
+    }
 
     public init(
         id: Int64? = nil, sourceID: String, sourceMangaID: String, title: String,
@@ -39,7 +47,7 @@ public struct MangaRecord: Codable, Sendable, Hashable, FetchableRecord, Mutable
         description: String? = nil, genres: [String] = [], status: MangaStatus = .unknown,
         inLibrary: Bool = false, dateAdded: Date? = nil, updatedAt: Date? = nil,
         lastChapterID: String? = nil, lastChapterNumber: Double? = nil, lastPage: Int = 0,
-        lastReadAt: Date? = nil
+        lastReadAt: Date? = nil, readingMode: ReadingMode? = nil
     ) {
         self.id = id
         self.sourceKey = Self.sourceKey(sourceID: sourceID, mangaID: sourceMangaID)
@@ -60,6 +68,7 @@ public struct MangaRecord: Codable, Sendable, Hashable, FetchableRecord, Mutable
         self.lastChapterNumber = lastChapterNumber
         self.lastPage = lastPage
         self.lastReadAt = lastReadAt
+        self.readingMode = readingMode
     }
 
     public static func sourceKey(sourceID: String, mangaID: String) -> String {

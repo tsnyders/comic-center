@@ -81,6 +81,11 @@ final class TitleDetailModel {
         Task { try? await database.addToNewCategory(named: name, mangaID: mangaID) }
     }
 
+    func setReadingMode(_ mode: MangaRecord.ReadingMode) {
+        let database = database, mangaID = mangaID
+        Task { try? await database.setReadingMode(mode, mangaID: mangaID) }
+    }
+
     // MARK: Chapters (keyed by sourceChapterID, the list's selection)
 
     func setRead(_ isRead: Bool, chapters keys: Set<String>) {
