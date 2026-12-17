@@ -28,6 +28,8 @@ enum AppSection: String, CaseIterable, Identifiable {
 struct RootView: View {
     /// The selected section, kept between launches.
     @AppStorage("selectedSection") private var section: AppSection = .library
+    /// Not wired to anything yet; Library and Browse filter by it in later steps.
+    @State private var searchText = ""
 
     var body: some View {
         NavigationSplitView {
@@ -49,6 +51,9 @@ struct RootView: View {
         } detail: {
             SectionView(section: section)
         }
+        // The split view adds the system sidebar toggle to the toolbar itself; on macOS 26
+        // toolbar items and the search field get Liquid Glass without extra styling.
+        .searchable(text: $searchText, placement: .toolbar, prompt: "Search")
         .frame(minWidth: 820, minHeight: 540)
     }
 }
