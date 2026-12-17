@@ -9,6 +9,8 @@ public struct HTTPStatusError: Error, Equatable {
 }
 
 /// Async HTTP for sources: optional per-source rate limit, rejects non-2xx.
+/// A 429 pauses the limiter for the server's `Retry-After` and retries, up to
+/// `maxRetries` times; waits longer than `maxWait` fail at once instead.
 /// Tests swap the `Transport` for recorded fixtures.
 public struct HTTPClient: Sendable {
     public typealias Transport = @Sendable (URLRequest) async throws -> (Data, HTTPURLResponse)
@@ -17,6 +19,10 @@ public struct HTTPClient: Sendable {
     let limiter: RateLimiter?
     /// Sent when a request has no User-Agent of its own.
     let userAgent: String?
+    var maxRetries = 2
+    var maxWait: Duration = .seconds(60)
+    /// Waits out a 429 when there is no limiter to pause; swapped in tests.
+    var sleep: @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
 
     public init(session: URLSession = .shared, limiter: RateLimiter? = nil, userAgent: String? = nil) {
         self.init(limiter: limiter, userAgent: userAgent) { request in
@@ -50,8 +56,40 @@ public struct HTTPClient: Sendable {
         if let userAgent, request.value(forHTTPHeaderField: "User-Agent") == nil {
             request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
         }
-        try await limiter?.acquire()
-        return try await transport(request)
+        var attempt = 0
+        while true {
+            try await limiter?.acquire()
+            let (data, response) = try await transport(request)
+            guard response.statusCode == 429, attempt < maxRetries else { return (data, response) }
+            attempt += 1
+            let wait = Self.retryDelay(response, now: Date()) ?? .seconds(1 << attempt)
+            guard wait <= maxWait else { return (data, response) }
+            if let limiter {
+                // Every request through this limiter holds off, not just this one.
+                await limiter.pause(for: wait)
+            } else {
+                try await sleep(wait)
+            }
+        }
+    }
+
+    /// How long a 429 asks us to wait: `Retry-After` (seconds or an HTTP date),
+    /// else MangaDex's `X-RateLimit-Retry-After` (epoch seconds).
+    static func retryDelay(_ response: HTTPURLResponse, now: Date) -> Duration? {
+        func clamp(_ seconds: Double) -> Duration { .milliseconds(Int64(max(seconds, 0) * 1000)) }
+        if let value = response.value(forHTTPHeaderField: "Retry-After")?.trimmingCharacters(in: .whitespaces) {
+            if let seconds = Double(value) { return clamp(seconds) }
+            let formatter = DateFormatter()
+            formatter.locale = Locale(identifier: "en_US_POSIX")
+            formatter.timeZone = TimeZone(identifier: "GMT")
+            formatter.dateFormat = "EEE, dd MMM yyyy HH:mm:ss zzz"
+            if let date = formatter.date(from: value) { return clamp(date.timeIntervalSince(now)) }
+        }
+        if let value = response.value(forHTTPHeaderField: "X-RateLimit-Retry-After"),
+           let epoch = Double(value.trimmingCharacters(in: .whitespaces)) {
+            return clamp(epoch - now.timeIntervalSince1970)
+        }
+        return nil
     }
 
     static func validate(_ response: URLResponse) throws {

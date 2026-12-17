@@ -17,6 +17,10 @@ let package = Package(
             name: "YomiCore",
             dependencies: [.product(name: "GRDB", package: "GRDB.swift")]
         ),
-        .testTarget(name: "YomiCoreTests", dependencies: ["YomiCore"]),
+        .testTarget(
+            name: "YomiCoreTests",
+            dependencies: ["YomiCore"],
+            resources: [.copy("Fixtures")]
+        ),
     ]
 )
