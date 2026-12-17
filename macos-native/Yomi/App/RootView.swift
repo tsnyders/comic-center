@@ -1,89 +1,83 @@
 import SwiftUI
 
 enum AppSection: String, CaseIterable, Identifiable {
-    case library, history, browse, updates, settings
+    case library, updates, history, browse
 
     var id: Self { self }
 
     var title: String {
         switch self {
         case .library: "Library"
+        case .updates: "Updates"
         case .history: "History"
         case .browse: "Browse"
-        case .updates: "Updates"
-        case .settings: "Settings"
         }
     }
 
     var icon: YomiIcon {
         switch self {
         case .library: .book
+        case .updates: .bell
         case .history: .clock
         case .browse: .compass
-        case .updates: .bell
-        case .settings: .settings
         }
     }
 }
 
-/// Step 0 shell: the system sidebar (Liquid Glass on macOS 26) with the five
-/// sections and a placeholder detail for each.
+/// The main window: the system sidebar (Liquid Glass on macOS 26) and the selected section.
 struct RootView: View {
-    @State private var selection: AppSection? = .library
+    /// The selected section, kept between launches.
+    @AppStorage("selectedSection") private var section: AppSection = .library
 
     var body: some View {
         NavigationSplitView {
-            List(AppSection.allCases, selection: $selection) { section in
-                Label {
-                    Text(section.title)
-                } icon: {
-                    // Sidebar icons are 18pt in signal colour (.g-side__item .y-icon--sm).
-                    Image(section.icon)
-                        .resizable()
-                        .frame(width: 18, height: 18)
-                        .foregroundStyle(YomiTheme.Palette.signal.color)
+            // The List wants an optional selection; clicking empty space keeps the current section.
+            List(selection: Binding<AppSection?>(get: { section }, set: { if let new = $0 { section = new } })) {
+                ForEach(AppSection.allCases) { item in
+                    Label {
+                        Text(item.title)
+                    } icon: {
+                        Image(item.icon)
+                            .resizable()
+                            .frame(width: 18, height: 18)
+                            .foregroundStyle(YomiTheme.Palette.signal.color)
+                    }
+                    .tag(item)
                 }
             }
             .navigationSplitViewColumnWidth(min: 200, ideal: 232)
         } detail: {
-            SectionPlaceholder(section: selection ?? .library)
+            SectionView(section: section)
         }
+        .frame(minWidth: 820, minHeight: 540)
     }
 }
 
-private struct SectionPlaceholder: View {
+/// One section's content. Each is an empty state until its screen is built.
+private struct SectionView: View {
     let section: AppSection
 
     var body: some View {
-        VStack(spacing: 16) {
-            Image(section.icon)
-                .resizable()
-                .frame(width: 44, height: 44)
-                .foregroundStyle(YomiTheme.Palette.signal.color)
-            Text(section.title)
-                .yomiText(YomiTheme.displayS)
-                .foregroundStyle(YomiTheme.Palette.text1.color)
-            Text("Coming in a later step")
-                .yomiText(YomiTheme.meta)
-                .foregroundStyle(YomiTheme.Palette.text2.color)
-            if section == .settings {
-                SettingsLink {
-                    Text("Open Settings…")
-                }
-                .buttonStyle(.glass)
+        Group {
+            switch section {
+            case .library:
+                EmptyStateView(
+                    icon: .book, title: "Your library is empty",
+                    message: "Titles you add from Browse or import from a backup show up here.")
+            case .updates:
+                EmptyStateView(
+                    icon: .bell, title: "No new chapters",
+                    message: "New chapters of titles in your library appear here.")
+            case .history:
+                EmptyStateView(
+                    icon: .clock, title: "Nothing read yet",
+                    message: "Chapters you open are listed here, newest first.")
+            case .browse:
+                EmptyStateView(
+                    icon: .compass, title: "Browse sources",
+                    message: "MangaDex, AllManga and Asura Scans arrive here in a later step.")
             }
         }
-        .padding(32)
-        .glassEffect(.regular, in: .rect(cornerRadius: YomiTheme.Radius.lg))
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(YomiTheme.Palette.canvas.color)
         .navigationTitle(section.title)
-        .toolbar {
-            ToolbarItem {
-                Button {} label: {
-                    Label { Text("Search") } icon: { Image(YomiIcon.search) }
-                }
-            }
-        }
     }
 }
