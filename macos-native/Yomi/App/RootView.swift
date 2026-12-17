@@ -128,10 +128,9 @@ private struct SectionView: View {
                     }
                 }
             case .library:
-                EmptyStateView(
-                    icon: .book,
-                    title: model.libraryCount == 1 ? "1 title in your library" : "\(model.libraryCount) titles in your library",
-                    message: "The library grid with covers and progress comes in the next step.")
+                if let database = model.database {
+                    LibraryView(database: database)
+                }
             case .updates:
                 EmptyStateView(
                     icon: .bell, title: "No new chapters",

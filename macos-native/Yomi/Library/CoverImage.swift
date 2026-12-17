@@ -15,6 +15,17 @@ final class CoverBitmap: @unchecked Sendable {
     var cost: Int { image.bytesPerRow * image.height }
 }
 
+extension SourceRegistry {
+    /// The app's sources. Used for names and image headers; Browse builds its own with the
+    /// database and the browser bridge.
+    static let app = SourceRegistry([MangaDexSource(), AllMangaSource(), AsuraScansSource()])
+
+    /// The display name of a source id; titles from unmapped Tachiyomi sources have none.
+    static func name(of sourceID: String) -> String {
+        app[sourceID]?.name ?? "Unknown source"
+    }
+}
+
 /// Covers for the whole app: memory cache → disk cache (Caches/Yomi/covers) → download
 /// with the source's image headers, at most six at a time. Decoding happens off the main
 /// actor and downsamples to a grid-sized thumbnail, so memory stays bounded however
@@ -29,17 +40,10 @@ final class CoverPipeline: Sendable {
 
     private let store: CoverStore
     private let memory = MemoryCache(costLimit: memoryLimit)
-    /// Only for each source's image headers; nothing here browses.
-    private let sources = SourceRegistry([MangaDexSource(), AllMangaSource(), AsuraScansSource()])
 
     private init() {
         let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
         store = CoverStore(directory: caches.appending(path: "Yomi/covers", directoryHint: .isDirectory))
-    }
-
-    /// The display name of a source id; titles from unmapped Tachiyomi sources have none.
-    func sourceName(_ sourceID: String) -> String {
-        sources[sourceID]?.name ?? "Unknown source"
     }
 
     /// A cover already in memory; cheap enough to call while building a cell.
@@ -52,7 +56,7 @@ final class CoverPipeline: Sendable {
     @concurrent
     func load(_ url: URL, sourceID: String) async -> CoverBitmap? {
         if let hit = memory[url] { return hit }
-        let request = Covers.request(for: url, source: sources[sourceID])
+        let request = Covers.request(for: url, source: SourceRegistry.app[sourceID])
         guard let data = try? await store.data(for: request), !Task.isCancelled,
               let bitmap = Self.decode(data, maxPixelSize: Self.maxPixelSize)
         else { return nil }
