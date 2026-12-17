@@ -1,0 +1,101 @@
+name: Build Yomi (Dev)
+
+on:
+  push:
+    branches: [dev]
+  workflow_dispatch:
+
+concurrency:
+  group: dev-build
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build-dev:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+          cache: 'gradle'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.1'
+          channel: 'stable'
+          cache: true
+
+      - name: Decode keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_FILE }}
+        run: echo "$KEYSTORE_BASE64" | base64 --decode > android/app/yomi-release.jks
+
+      - name: Write key.properties
+        env:
+          KEYSTORE_STORE_PASSWORD: ${{ secrets.KEYSTORE_STORE_PASSWORD }}
+          KEYSTORE_KEY_ALIAS: ${{ secrets.KEYSTORE_KEY_ALIAS }}
+          KEYSTORE_KEY_PASSWORD: ${{ secrets.KEYSTORE_KEY_PASSWORD }}
+        run: |
+          cat > android/key.properties << EOF
+          storeFile=yomi-release.jks
+          storePassword=$KEYSTORE_STORE_PASSWORD
+          keyAlias=$KEYSTORE_KEY_ALIAS
+          keyPassword=$KEYSTORE_KEY_PASSWORD
+          EOF
+
+      - name: Decode google-services.json
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: echo "$GOOGLE_SERVICES_JSON" | base64 --decode > android/app/google-services.json
+
+      - name: Flutter pub get
+        run: flutter pub get
+
+      - name: Build release APK
+        run: flutter build apk --release
+
+      - name: Verify signature and prepare dev APK
+        id: pkg
+        env:
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          set -euo pipefail
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          if [ ! -f "$APK" ]; then
+            echo "::error::APK not found at $APK"
+            exit 1
+          fi
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BUILD_TOOLS/apksigner" verify --print-certs "$APK" | tee signer.txt
+          if grep -q "CN=Android Debug" signer.txt; then
+            echo "::error::APK is signed with the debug key — check the keystore secrets"
+            exit 1
+          fi
+          PUBSPEC_VERSION=$(grep -E '^version:[[:space:]]*' pubspec.yaml | head -1 | sed -E 's/^version:[[:space:]]*([0-9]+\.[0-9]+\.[0-9]+)\+.*/\1/')
+          LABEL="${PUBSPEC_VERSION}-dev.${RUN_NUMBER}"
+          APK_NAME="yomi-${LABEL}.apk"
+          cp "$APK" "$APK_NAME"
+          echo "label=$LABEL" >> "$GITHUB_OUTPUT"
+          echo "apk=$APK_NAME" >> "$GITHUB_OUTPUT"
+          echo "APK size: $(du -h "$APK_NAME")"
+
+      - name: Install rclone
+        run: sudo apt-get update && sudo apt-get install -y rclone
+
+      - name: Upload dev APK to Google Drive
+        env:
+          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+          LABEL: ${{ steps.pkg.outputs.label }}
+          APK_NAME: ${{ steps.pkg.outputs.apk }}
+        run: |
+          set -euo pipefail
+          conf="$RUNNER_TEMP/rclone.conf"
+          trap 'rm -f "$conf"' EXIT
+          printf '%s\n' "$RCLONE_CONF" > "$conf"
+          rclone --config "$conf" copyto "$APK_NAME" "gdrive:Yomi/dev/$LABEL/$APK_NAME"
+          rm -f "$conf"

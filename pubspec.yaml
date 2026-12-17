@@ -1,7 +1,7 @@
 name: comic_center
 description: A manga and manhwa reading app with an immersive iOS-native design.
 publish_to: 'none'
-version: 1.0.0+3
+version: 1.1.0+93
 
 environment:
   sdk: '>=3.6.2 <4.0.0'
