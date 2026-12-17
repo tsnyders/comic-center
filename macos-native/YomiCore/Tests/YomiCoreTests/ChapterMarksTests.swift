@@ -65,3 +65,24 @@ private func readState(_ db: AppDatabase, _ mangaID: Int64) throws -> [Bool] {
     opened.readAt = Date()
     #expect(opened.progressText == "Page 1")
 }
+
+/// Marking chapters on the title screen reaches the Library's live page (its unread badges)
+/// and the title screen's own observation, without either screen reloading by hand.
+@Test func markingChaptersUpdatesTheLibraryLive() async throws {
+    let db = try AppDatabase.inMemory()
+    let (manga, ids) = try stored(db, count: 3)
+    var library = db.libraryPages(LibraryQuery()).makeAsyncIterator()
+    var title = db.titleDetailPages(mangaID: manga).makeAsyncIterator()
+    #expect(try await library.next()?.items.first?.unreadCount == 3)
+    #expect(try await title.next()??.chapters.filter(\.isRead).count == 0)
+
+    try await db.setRead(true, chapterIDs: [ids[0]])
+    #expect(try await library.next()?.items.first?.unreadCount == 2)
+    #expect(try await title.next()??.chapters.filter(\.isRead).count == 1)
+
+    try await db.markPreviousRead(chapterID: ids[2])
+    #expect(try await library.next()?.items.first?.unreadCount == 1)
+
+    try await db.setRead(false, chapterIDs: ids)
+    #expect(try await library.next()?.items.first?.unreadCount == 3)
+}
