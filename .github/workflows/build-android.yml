@@ -7,25 +7,97 @@ on:
     paths-ignore:
       - '**.md'
       - '.gitignore'
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: write
 
 jobs:
-  # ── Create the release stub first so the build job can upload to it ───────
-  create-release:
+  # ── Quality gate ─────────────────────────────────────────────────────────────
+  check:
     runs-on: ubuntu-latest
-    outputs:
-      tag_name: ${{ steps.tag.outputs.tag_name }}
     steps:
-      - name: Set tag
-        id: tag
-        run: echo "tag_name=v1.0-beta.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
 
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.1'
+          channel: 'stable'
+
+      - name: Flutter pub get
+        run: flutter pub get
+
+      - name: Flutter analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings
+
+      - name: Flutter test
+        run: flutter test
+
+  # ── Android build & release ──────────────────────────────────────────────────
+  build-android:
+    runs-on: ubuntu-latest
+    needs: check
+    if: github.event_name != 'pull_request'
+    steps:
       # Full history + tags so the changelog can diff against the previous release
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.1'
+          channel: 'stable'
+
+      - name: Decode keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_FILE }}
+        run: echo "$KEYSTORE_BASE64" | base64 --decode > android/app/yomi-release.jks
+
+      - name: Write key.properties
+        run: |
+          cat > android/key.properties << 'EOF'
+          storeFile=yomi-release.jks
+          storePassword=${{ secrets.KEYSTORE_STORE_PASSWORD }}
+          keyAlias=${{ secrets.KEYSTORE_KEY_ALIAS }}
+          keyPassword=${{ secrets.KEYSTORE_KEY_PASSWORD }}
+          EOF
+
+      - name: Decode google-services.json
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: echo "$GOOGLE_SERVICES_JSON" | base64 --decode > android/app/google-services.json
+
+      - name: Flutter pub get
+        run: flutter pub get
+
+      - name: Build release APK
+        run: flutter build apk --release --build-number=${{ github.run_number }}
+
+      - name: Verify signature and rename APK
+        run: |
+          set -e
+          APK=build/app/outputs/flutter-apk/app-release.apk
+          if [ ! -f "$APK" ]; then
+            echo "::error::APK not found at $APK"
+            find build -name "*.apk" -ls
+            exit 1
+          fi
+          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          "$BUILD_TOOLS/apksigner" verify --print-certs "$APK" | tee signer.txt
+          # A debug-signed release cannot update anyone's install, so never ship one.
+          if grep -q "CN=Android Debug" signer.txt; then
+            echo "::error::APK is signed with the debug key — check the keystore secrets"
+            exit 1
+          fi
+          cp "$APK" yomi-beta.apk
+          echo "APK size: $(du -h yomi-beta.apk)"
 
       # Turn the commits since the last release tag into a bullet list. This
       # becomes the "What's new" section shown both on the release page and in
@@ -70,79 +142,10 @@ jobs:
             > Always install the APK from this page rather than a locally built one.
             > Local builds are signed with a different key and Android refuses to
             > install them over a release build ("App not installed").
-          generate_release_notes: true
-          prerelease: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-  # ── Android ──────────────────────────────────────────────────────────────────
-  build-android:
-    runs-on: ubuntu-latest
-    needs: create-release
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - uses: actions/setup-java@v4
-        with:
-          distribution: 'zulu'
-          java-version: '17'
-
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.44.1'
-          channel: 'stable'
-
-      - name: Decode keystore
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_FILE }}
-        run: echo "$KEYSTORE_BASE64" | base64 --decode > android/app/yomi-release.jks
-
-      - name: Write key.properties
-        run: |
-          cat > android/key.properties << 'EOF'
-          storeFile=yomi-release.jks
-          storePassword=${{ secrets.KEYSTORE_STORE_PASSWORD }}
-          keyAlias=${{ secrets.KEYSTORE_KEY_ALIAS }}
-          keyPassword=${{ secrets.KEYSTORE_KEY_PASSWORD }}
-          EOF
-
-      - name: Decode google-services.json
-        env:
-          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
-        run: echo "$GOOGLE_SERVICES_JSON" | base64 --decode > android/app/google-services.json
-
-      - name: Flutter pub get
-        run: flutter pub get
-
-      - name: Build release APK
-        run: flutter build apk --release
-
-      - name: Verify signature and rename APK
-        run: |
-          set -e
-          APK=build/app/outputs/flutter-apk/app-release.apk
-          if [ ! -f "$APK" ]; then
-            echo "::error::APK not found at $APK"
-            find build -name "*.apk" -ls
-            exit 1
-          fi
-          BUILD_TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
-          "$BUILD_TOOLS/apksigner" verify --print-certs "$APK" | tee signer.txt
-          # A debug-signed release cannot update anyone's install, so never ship one.
-          if grep -q "CN=Android Debug" signer.txt; then
-            echo "::error::APK is signed with the debug key — check the keystore secrets"
-            exit 1
-          fi
-          cp "$APK" yomi-beta.apk
-          echo "APK size: $(du -h yomi-beta.apk)"
-
-      - name: Upload APK to release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ needs.create-release.outputs.tag_name }}
           files: yomi-beta.apk
           fail_on_unmatched_files: true
+          generate_release_notes: true
+          prerelease: false
+          make_latest: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
