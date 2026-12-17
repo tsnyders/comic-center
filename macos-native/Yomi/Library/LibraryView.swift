@@ -30,6 +30,9 @@ struct LibraryView: View {
         ScrollView {
             if let page {
                 VStack(alignment: .leading, spacing: 0) {
+                    if showsContinueReading, !page.continueReading.isEmpty {
+                        continueReading(page.continueReading)
+                    }
                     header(page.categories)
                     if page.items.isEmpty {
                         emptyState(page)
@@ -76,6 +79,38 @@ struct LibraryView: View {
                 .help("Show as Grid or List")
             }
         }
+    }
+
+    /// The continue strip belongs to the whole library, so it shows only on All.
+    private var showsContinueReading: Bool {
+        query.categoryID == nil
+    }
+
+    /// Opens a title (wired to navigation with the card interactions).
+    private func open(_ item: LibraryItem) {}
+
+    // MARK: Continue reading
+
+    /// The most recently read titles that still have unread chapters, newest first.
+    /// One card fills the width as in the design; more scroll sideways.
+    @ViewBuilder
+    private func continueReading(_ items: [LibraryItem]) -> some View {
+        Group {
+            if items.count == 1, let item = items.first {
+                ContinueReadingCard(item: item) { open(item) }
+            } else {
+                ScrollView(.horizontal) {
+                    LazyHStack(spacing: 14) {
+                        ForEach(items) { item in
+                            ContinueReadingCard(item: item) { open(item) }
+                                .frame(width: 460)
+                        }
+                    }
+                }
+                .scrollIndicators(.hidden)
+            }
+        }
+        .padding(.bottom, 24)
     }
 
     // MARK: Header and chips

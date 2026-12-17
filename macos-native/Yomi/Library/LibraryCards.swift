@@ -108,3 +108,77 @@ struct LibraryListRow: View {
         .contentShape(Rectangle())
     }
 }
+
+/// A continue-reading card (the design's Continue strip): cover, "Continue · Ch N", the title,
+/// source and unread count, read progress, and a Resume button. Content, so a plain surface;
+/// only the button is glass.
+struct ContinueReadingCard: View {
+    let item: LibraryItem
+    let resume: () -> Void
+
+    private var progress: Double {
+        item.chapterCount > 0 ? Double(item.readCount) / Double(item.chapterCount) : 0
+    }
+
+    var body: some View {
+        HStack(spacing: 20) {
+            CoverImage(url: item.coverURL, sourceID: item.sourceID)
+                .frame(width: 92, height: 138)
+                .clipShape(RoundedRectangle(cornerRadius: YomiTheme.Radius.cover))
+            VStack(alignment: .leading, spacing: 0) {
+                Text(["Continue", item.lastChapterText].compactMap(\.self).joined(separator: " · "))
+                    .yomiText(YomiTheme.meta)
+                    .foregroundStyle(YomiTheme.Palette.signal.color)
+                Text(item.title)
+                    .font(Font(YomiTheme.nsFont(.sans, size: 26, weight: 700)))
+                    .tracking(-0.8)
+                    .foregroundStyle(YomiTheme.Palette.text1.color)
+                    .lineLimit(1)
+                    .padding(.top, 4)
+                Text("\(SourceRegistry.name(of: item.sourceID)) · \(item.unreadCount) unread")
+                    .yomiText(YomiTheme.labelSm)
+                    .foregroundStyle(YomiTheme.Palette.text2.color)
+                    .lineLimit(1)
+                    .padding(.top, 2)
+                HStack(spacing: 10) {
+                    ProgressBar(value: progress)
+                    Text(progress, format: .percent.precision(.fractionLength(0)))
+                        .yomiText(YomiTheme.metaSm)
+                        .foregroundStyle(YomiTheme.Palette.text2.color)
+                }
+                .frame(maxWidth: 360)
+                .padding(.top, 12)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button(action: resume) {
+                Label("Resume", image: YomiIcon.play.rawValue)
+            }
+            .buttonStyle(.glassProminent)
+            .controlSize(.large)
+            .tint(YomiTheme.Palette.signal.color)
+        }
+        .padding(14)
+        .background(YomiTheme.Palette.surface1.color, in: RoundedRectangle(cornerRadius: YomiTheme.Radius.lg))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel("Continue \(item.title)")
+    }
+}
+
+/// The design's 3pt progress line: art colour over text-4.
+struct ProgressBar: View {
+    let value: Double
+
+    var body: some View {
+        Capsule()
+            .fill(YomiTheme.Palette.text4.color)
+            .frame(height: 3)
+            .overlay(alignment: .leading) {
+                GeometryReader { proxy in
+                    Capsule()
+                        .fill(YomiTheme.Palette.art.color)
+                        .frame(width: proxy.size.width * min(max(value, 0), 1))
+                }
+            }
+            .accessibilityHidden(true)
+    }
+}
