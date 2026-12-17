@@ -52,7 +52,13 @@ public final class CoverStore: Sendable {
     private let fetch: Fetch
 
     public convenience init(directory: URL, maxConcurrentDownloads: Int = 6, session: URLSession = .shared) {
-        self.init(directory: directory, maxConcurrentDownloads: maxConcurrentDownloads) { request in
+        self.init(
+            directory: directory, maxConcurrentDownloads: maxConcurrentDownloads, fetch: Self.fetch(with: session))
+    }
+
+    /// Downloads with `session`; a non-2xx answer throws `HTTPStatusError`.
+    static func fetch(with session: URLSession) -> Fetch {
+        { request in
             let (data, response) = try await session.data(for: request)
             guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
             guard (200..<300).contains(http.statusCode) else {

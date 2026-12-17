@@ -21,15 +21,20 @@ extension AppDatabase {
         }
     }
 
-    /// Records reading `page` of a chapter: updates the chapter's position and
-    /// read state and the title's resume point. `finished` marks the chapter read.
-    public func saveProgress(chapterID: Int64, page: Int, finished: Bool, at date: Date = Date()) throws {
+    /// Records reading `page` of a chapter: updates the chapter's position, read state and
+    /// History time (`readAt`) and the title's resume point. `finished` marks the chapter read;
+    /// a read chapter stays read when it is read again. `pageCount`, when known, is stored
+    /// for "Page 5 of 40".
+    public func saveProgress(
+        chapterID: Int64, page: Int, finished: Bool, pageCount: Int? = nil, at date: Date = Date()
+    ) throws {
         try writer.write { db in
             guard var chapter = try ChapterRecord.fetchOne(db, key: chapterID),
                   var manga = try MangaRecord.fetchOne(db, key: chapter.mangaID)
             else { return }
             chapter.lastPageRead = max(page, 0)
             chapter.isRead = chapter.isRead || finished
+            if let pageCount, pageCount > 0 { chapter.pageCount = pageCount }
             chapter.readAt = date
             try chapter.update(db)
             manga.lastChapterID = chapter.sourceChapterID
