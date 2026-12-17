@@ -1,5 +1,6 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import YomiCore
 
 enum AppSection: String, CaseIterable, Identifiable {
     case library, updates, history, browse
