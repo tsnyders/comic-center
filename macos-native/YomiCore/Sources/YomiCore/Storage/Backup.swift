@@ -86,6 +86,8 @@ public enum BackupError: Error, Equatable, LocalizedError {
 public struct BackupImportResult: Sendable, Equatable {
     public let mangaCount: Int
     public let chapterCount: Int
+    /// Chapters from the backup that are read after the merge.
+    public let readChapterCount: Int
     /// The backup's category list, in its order.
     public let categories: [String]
 }
@@ -107,16 +109,20 @@ extension AppDatabase {
         try payload.validate()
         let manga = payload.manga ?? []
         var chapterCount = 0
+        var readChapterCount = 0
         try writer.write { db in
             for name in payload.categories ?? [] where !name.isEmpty {
                 _ = try CategoryRecord.findOrCreate(db, name: name)
             }
             for item in manga {
-                chapterCount += try item.merge(into: db, now: now)
+                let merged = try item.merge(into: db, now: now)
+                chapterCount += merged.chapters
+                readChapterCount += merged.read
             }
         }
         return BackupImportResult(
-            mangaCount: manga.count, chapterCount: chapterCount, categories: payload.categories ?? [])
+            mangaCount: manga.count, chapterCount: chapterCount, readChapterCount: readChapterCount,
+            categories: payload.categories ?? [])
     }
 }
 
@@ -157,8 +163,8 @@ private struct BackupManga: Decodable {
         for chapter in allChapters { try chapter.validate() }
     }
 
-    /// Upserts the title and its chapters; returns the number of chapters merged.
-    func merge(into db: Database, now: Date) throws -> Int {
+    /// Upserts the title and its chapters; returns the chapters merged and how many of them are read.
+    func merge(into db: Database, now: Date) throws -> (chapters: Int, read: Int) {
         var manga = try MangaRecord.filter(Column("sourceKey") == sourceKey).fetchOne(db)
             ?? {
                 var new = MangaRecord(sourceID: sourceId ?? "", sourceMangaID: sourceMangaId ?? "", title: "")
@@ -194,8 +200,9 @@ private struct BackupManga: Decodable {
             manga.lastReadAt = importedReadAt
         }
         try manga.save(db)
-        guard let mangaID = manga.id else { return 0 }
+        guard let mangaID = manga.id else { return (0, 0) }
 
+        var read = 0
         for item in allChapters {
             var chapter = try ChapterRecord
                 .filter(Column("mangaID") == mangaID && Column("sourceChapterID") == item.sourceChapterId)
@@ -214,13 +221,14 @@ private struct BackupManga: Decodable {
                 chapter.readAt = readAt
             }
             try chapter.save(db)
+            if chapter.isRead { read += 1 }
             if manga.lastChapterID == item.sourceChapterId {
                 manga.lastPage = max(manga.lastPage, chapter.lastPageRead)
             }
         }
         try manga.save(db)
         try manga.addToCategories(db, names: categories ?? [])
-        return allChapters.count
+        return (allChapters.count, read)
     }
 }
 

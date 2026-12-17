@@ -22,7 +22,8 @@ private func manga(_ db: AppDatabase, _ sourceKey: String) throws -> MangaRecord
 @Test func plainBackupImportsLibraryProgressAndHistory() throws {
     let db = try AppDatabase.inMemory()
     let result = try db.importBackup(Fixture.data("backup/backup_plain.json"))
-    #expect(result == BackupImportResult(mangaCount: 2, chapterCount: 4, categories: ["Reading", "Favorites", "Empty"]))
+    #expect(result == BackupImportResult(
+        mangaCount: 2, chapterCount: 4, readChapterCount: 1, categories: ["Reading", "Favorites", "Empty"]))
 
     let frieren = try manga(db, "mangadex_en_v5::a1b2")
     #expect(frieren.inLibrary)

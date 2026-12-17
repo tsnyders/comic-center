@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 
 enum AppSection: String, CaseIterable, Identifiable {
     case library, updates, history, browse
@@ -26,12 +27,14 @@ enum AppSection: String, CaseIterable, Identifiable {
 
 /// The main window: the system sidebar (Liquid Glass on macOS 26) and the selected section.
 struct RootView: View {
+    @Environment(AppModel.self) private var model
     /// The selected section, kept between launches.
     @AppStorage("selectedSection") private var section: AppSection = .library
     /// Not wired to anything yet; Library and Browse filter by it in later steps.
     @State private var searchText = ""
 
     var body: some View {
+        @Bindable var model = model
         NavigationSplitView {
             // The List wants an optional selection; clicking empty space keeps the current section.
             List(selection: Binding<AppSection?>(get: { section }, set: { if let new = $0 { section = new } })) {
@@ -49,26 +52,56 @@ struct RootView: View {
             }
             .navigationSplitViewColumnWidth(min: 200, ideal: 232)
         } detail: {
-            SectionView(section: section)
+            SectionView(section: $section)
         }
         // The split view adds the system sidebar toggle to the toolbar itself; on macOS 26
         // toolbar items and the search field get Liquid Glass without extra styling.
         .searchable(text: $searchText, placement: .toolbar, prompt: "Search")
         .frame(minWidth: 820, minHeight: 540)
+        // Android backups are yomi_backup_*.json files.
+        .fileImporter(isPresented: $model.isChoosingBackup, allowedContentTypes: [.json]) { result in
+            model.backupChosen(result)
+        }
+        .sheet(isPresented: Binding(
+            get: { model.importFlow.isPresenting },
+            set: { if !$0 { model.dismissImport() } }
+        )) {
+            ImportBackupSheet()
+                .environment(model)
+        }
     }
 }
 
 /// One section's content. Each is an empty state until its screen is built.
 private struct SectionView: View {
-    let section: AppSection
+    @Environment(AppModel.self) private var model
+    @Binding var section: AppSection
 
     var body: some View {
         Group {
             switch section {
-            case .library:
+            case .library where model.libraryCount == 0:
                 EmptyStateView(
                     icon: .book, title: "Your library is empty",
-                    message: "Titles you add from Browse or import from a backup show up here.")
+                    message: "Bring your library over from the Android app, or add titles from Browse."
+                ) {
+                    // One glass group, as the design groups related toolbar controls.
+                    GlassEffectContainer(spacing: 12) {
+                        HStack(spacing: 12) {
+                            Button("Import Android backup…") { model.chooseBackup() }
+                                .buttonStyle(.glassProminent)
+                                .tint(YomiTheme.Palette.signal.color)
+                                .disabled(!model.canImport)
+                            Button("Browse sources") { section = .browse }
+                                .buttonStyle(.glass)
+                        }
+                    }
+                }
+            case .library:
+                EmptyStateView(
+                    icon: .book,
+                    title: model.libraryCount == 1 ? "1 title in your library" : "\(model.libraryCount) titles in your library",
+                    message: "The library grid with covers and progress comes in the next step.")
             case .updates:
                 EmptyStateView(
                     icon: .bell, title: "No new chapters",
@@ -84,6 +117,17 @@ private struct SectionView: View {
             }
         }
         .navigationTitle(section.title)
+        .toolbar {
+            if section == .library {
+                ToolbarItem(placement: .primaryAction) {
+                    Button { model.chooseBackup() } label: {
+                        Label { Text("Import Android Backup…") } icon: { Image(YomiIcon.plus) }
+                    }
+                    .help("Import Android Backup…")
+                    .disabled(!model.canImport)
+                }
+            }
+        }
     }
 }
 
