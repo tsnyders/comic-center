@@ -58,7 +58,7 @@ struct RootView: View {
         } detail: {
             NavigationStack(path: $path) {
                 SectionView(section: $section, searchText: searchText) { path.append($0) }
-                    .navigationDestination(for: TitleRoute.self) { TitlePlaceholderView(route: $0) }
+                    .navigationDestination(for: TitleRoute.self) { TitleDetailView(route: $0) }
             }
         }
         // The split view adds the system sidebar toggle to the toolbar itself; on macOS 26

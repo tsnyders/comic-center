@@ -335,20 +335,3 @@ private struct TitleInteractions: ViewModifier {
             .accessibilityAction(named: "Remove from Library", remove)
     }
 }
-
-/// A title pushed from the library. The title page replaces the placeholder in a later step.
-struct TitleRoute: Hashable {
-    let id: Int64
-    let title: String
-}
-
-struct TitlePlaceholderView: View {
-    let route: TitleRoute
-
-    var body: some View {
-        EmptyStateView(
-            icon: .book, title: route.title,
-            message: "Chapters and details for this title arrive in a later step.")
-            .navigationTitle(route.title)
-    }
-}

@@ -1,0 +1,83 @@
+import Foundation
+import Observation
+import YomiCore
+
+/// The title screen's state: the page from the database, kept live by a GRDB observation,
+/// and the background refresh from the source.
+@MainActor @Observable
+final class TitleDetailModel {
+    let database: AppDatabase
+    let mangaID: Int64
+
+    /// Nil until the first read, which is immediate.
+    private(set) var page: TitleDetailPage?
+    /// The row is gone (deleted by an import while the screen was open).
+    private(set) var isMissing = false
+    private(set) var isRefreshing = false
+    /// Why the last refresh failed; shown in a banner with Retry.
+    private(set) var refreshError: String?
+    private var didAutoRefresh = false
+
+    init(database: AppDatabase, mangaID: Int64) {
+        self.database = database
+        self.mangaID = mangaID
+    }
+
+    /// Titles from sources the Mac does not have (old Tachiyomi sources) cannot be refreshed.
+    var canRefresh: Bool {
+        page.map { SourceRegistry.app[$0.manga.sourceID] != nil } ?? false
+    }
+
+    /// Follows the database for as long as the screen is shown; refreshes once from the
+    /// source after the first page is on screen.
+    func observe() async {
+        do {
+            for try await page in database.titleDetailPages(mangaID: mangaID) {
+                self.page = page
+                isMissing = page == nil
+                if !didAutoRefresh, canRefresh {
+                    didAutoRefresh = true
+                    refresh()
+                }
+            }
+        } catch {
+            // Cancelled when the screen goes away; a read error leaves the last page in place.
+        }
+    }
+
+    /// Fetches the detail and chapters; the observation redraws the screen when they land.
+    func refresh() {
+        guard canRefresh, !isRefreshing else { return }
+        isRefreshing = true
+        refreshError = nil
+        let database = database, mangaID = mangaID
+        Task {
+            do {
+                try await database.refreshTitle(mangaID: mangaID, sources: .app)
+            } catch {
+                refreshError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+            }
+            isRefreshing = false
+        }
+    }
+
+    // MARK: Library and categories (the observation shows each change)
+
+    func addToLibrary() async {
+        try? await database.addToLibrary(mangaID: mangaID)
+    }
+
+    func removeFromLibrary() async {
+        try? await database.removeFromLibrary(mangaID: mangaID)
+    }
+
+    func setCategory(_ categoryID: Int64, contains: Bool) {
+        let database = database, mangaID = mangaID
+        Task { try? await database.setCategory(categoryID, contains: contains, mangaID: mangaID) }
+    }
+
+    func addToNewCategory(named name: String) {
+        let database = database, mangaID = mangaID
+        Task { try? await database.addToNewCategory(named: name, mangaID: mangaID) }
+    }
+}
