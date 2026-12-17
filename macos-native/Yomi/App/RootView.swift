@@ -38,16 +38,18 @@ struct RootView: View {
         NavigationSplitView {
             // The List wants an optional selection; clicking empty space keeps the current section.
             List(selection: Binding<AppSection?>(get: { section }, set: { if let new = $0 { section = new } })) {
-                ForEach(AppSection.allCases) { item in
-                    Label {
-                        Text(item.title)
-                    } icon: {
-                        Image(item.icon)
-                            .resizable()
-                            .frame(width: 18, height: 18)
-                            .foregroundStyle(YomiTheme.Palette.signal.color)
-                    }
-                    .tag(item)
+                // Groups as in GlassMacLibrary: Library, then Discover.
+                Section {
+                    row(.library)
+                    row(.history)
+                } header: {
+                    header("Library")
+                }
+                Section {
+                    row(.browse)
+                    row(.updates)
+                } header: {
+                    header("Discover")
                 }
             }
             .navigationSplitViewColumnWidth(min: 200, ideal: 232)
@@ -69,6 +71,34 @@ struct RootView: View {
             ImportBackupSheet()
                 .environment(model)
         }
+    }
+}
+
+extension RootView {
+    /// A sidebar row (.g-side__item): 18pt icon in signal, label 13/500 in text-1.
+    private func row(_ item: AppSection) -> some View {
+        Label {
+            Text(item.title)
+                .yomiText(YomiTheme.label)
+                .foregroundStyle(YomiTheme.Palette.text1.color)
+        } icon: {
+            Image(item.icon)
+                .resizable()
+                .frame(width: 18, height: 18)
+                .foregroundStyle(YomiTheme.Palette.signal.color)
+        }
+        // The title count in Space Mono (.g-count); none while the library is empty.
+        .badge(item == .library && model.libraryCount > 0
+            ? Text(model.libraryCount, format: .number).font(Font(YomiTheme.nsFont(.mono, size: 11, weight: 400)))
+            : nil)
+        .tag(item)
+    }
+
+    /// A sidebar group label (.g-side__label): 11/600 in text-2.
+    private func header(_ title: String) -> some View {
+        Text(title)
+            .font(Font(YomiTheme.nsFont(.sans, size: 11, weight: 600)))
+            .foregroundStyle(YomiTheme.Palette.text2.color)
     }
 }
 
