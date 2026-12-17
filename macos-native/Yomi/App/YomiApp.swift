@@ -23,7 +23,16 @@ struct YomiApp: App {
                 ImportBackupCommand(model: model)
             }
             ChapterCommands()
+            ReaderCommands()
         }
+
+        // Reader windows, one per chapter route; the title bar hides behind the glass chrome.
+        WindowGroup("Reader", id: "reader", for: ReaderRoute.self) { $route in
+            ReaderWindow(route: $route)
+                .environment(model)
+        }
+        .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 980, height: 860)
 
         // Native Settings window: ⌘, opens it.
         Settings {
