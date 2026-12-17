@@ -30,7 +30,7 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     /// The selected section, kept between launches.
     @AppStorage("selectedSection") private var section: AppSection = .library
-    /// Not wired to anything yet; Library and Browse filter by it in later steps.
+    /// The toolbar search; the Library filters its titles by it (Browse will search sources).
     @State private var searchText = ""
 
     var body: some View {
@@ -54,7 +54,7 @@ struct RootView: View {
             }
             .navigationSplitViewColumnWidth(min: 200, ideal: 232)
         } detail: {
-            SectionView(section: $section)
+            SectionView(section: $section, searchText: searchText)
         }
         // The split view adds the system sidebar toggle to the toolbar itself; on macOS 26
         // toolbar items and the search field get Liquid Glass without extra styling.
@@ -106,6 +106,7 @@ extension RootView {
 private struct SectionView: View {
     @Environment(AppModel.self) private var model
     @Binding var section: AppSection
+    let searchText: String
 
     var body: some View {
         Group {
@@ -129,7 +130,7 @@ private struct SectionView: View {
                 }
             case .library:
                 if let database = model.database {
-                    LibraryView(database: database)
+                    LibraryView(database: database, search: searchText)
                 }
             case .updates:
                 EmptyStateView(

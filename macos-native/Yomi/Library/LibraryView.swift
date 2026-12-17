@@ -10,10 +10,14 @@ enum LibraryLayout: String {
 /// The page follows the database live through a GRDB observation, so an import shows at once.
 struct LibraryView: View {
     let database: AppDatabase
+    /// The toolbar search text; titles containing it are shown.
+    var search = ""
 
     @AppStorage("libraryLayout") private var layout: LibraryLayout = .grid
     /// The selected chip: a category id, or 0 for All.
     @AppStorage("libraryCategory") private var categoryID = 0
+    @AppStorage("librarySort") private var sort: LibrarySort = .title
+    @AppStorage("libraryUnreadOnly") private var unreadOnly = false
     /// Nil until the first read finishes, so an empty library does not flash its empty state.
     @State private var page: LibraryPage?
     /// Grid columns for the current width; also the step for ↑ and ↓.
@@ -23,7 +27,8 @@ struct LibraryView: View {
     private static let gridSpacing: CGFloat = 18
 
     private var query: LibraryQuery {
-        LibraryQuery(categoryID: categoryID == 0 ? nil : Int64(categoryID))
+        LibraryQuery(
+            categoryID: categoryID == 0 ? nil : Int64(categoryID), sort: sort, unreadOnly: unreadOnly, search: search)
     }
 
     var body: some View {
@@ -69,6 +74,22 @@ struct LibraryView: View {
             }
         }
         .toolbar {
+            // There is no Downloaded filter: the database does not record downloads yet.
+            ToolbarItem(placement: .primaryAction) {
+                Menu {
+                    Picker("Sort By", selection: $sort) {
+                        ForEach(LibrarySort.allCases, id: \.self) { sort in
+                            Text(sort.menuTitle).tag(sort)
+                        }
+                    }
+                    .pickerStyle(.inline)
+                    Divider()
+                    Toggle("Unread Only", isOn: $unreadOnly)
+                } label: {
+                    Label("Sort and Filter", image: YomiIcon.filter.rawValue)
+                }
+                .help("Sort and Filter")
+            }
             ToolbarItem(placement: .primaryAction) {
                 Picker("Layout", selection: $layout) {
                     Label("Grid", image: YomiIcon.grid.rawValue).tag(LibraryLayout.grid)
@@ -81,9 +102,9 @@ struct LibraryView: View {
         }
     }
 
-    /// The continue strip belongs to the whole library, so it shows only on All.
+    /// The continue strip belongs to the whole library: only on All, and not while searching.
     private var showsContinueReading: Bool {
-        query.categoryID == nil
+        query.categoryID == nil && search.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
     /// Opens a title (wired to navigation with the card interactions).
@@ -180,7 +201,8 @@ struct LibraryView: View {
 
     @ViewBuilder
     private func emptyState(_ page: LibraryPage) -> some View {
-        if let category = page.categories.first(where: { $0.id == Int64(categoryID) }) {
+        if search.trimmingCharacters(in: .whitespaces).isEmpty, !unreadOnly,
+           let category = page.categories.first(where: { $0.id == Int64(categoryID) }) {
             EmptyStateView(
                 icon: .folder, title: "Nothing in \(category.name)",
                 message: "Titles you put in this category on Android appear here after an import.")
@@ -188,6 +210,18 @@ struct LibraryView: View {
             EmptyStateView(
                 icon: .search, title: "No titles match",
                 message: "Try another search or turn off the filters.")
+        }
+    }
+}
+
+extension LibrarySort {
+    /// The name in the sort menu (not `title`, which is a case). Each sort has its natural direction.
+    var menuTitle: String {
+        switch self {
+        case .title: "Title"
+        case .lastRead: "Last Read"
+        case .dateAdded: "Date Added"
+        case .unreadCount: "Unread Count"
         }
     }
 }
