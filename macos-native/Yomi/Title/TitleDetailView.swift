@@ -8,6 +8,7 @@ struct TitleRoute: Hashable {
 }
 
 /// The title screen (GlassMacTitleDetail): the banner header over the chapter list.
+/// The header stays put and the list scrolls, so long series keep the actions in reach.
 struct TitleDetailView: View {
     @Environment(AppModel.self) private var app
     let route: TitleRoute
@@ -54,6 +55,7 @@ private struct TitleDetailScreen: View {
                     RefreshErrorBanner(message: error) { detail.refresh() }
                 }
                 TitleHeader(page: page, detail: detail) { reading = ReaderRequest(chapter: $0) }
+                ChapterSection(page: page, detail: detail) { reading = ReaderRequest(chapter: $0) }
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 20)

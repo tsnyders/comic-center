@@ -22,6 +22,7 @@ struct YomiApp: App {
             CommandGroup(after: .importExport) {
                 ImportBackupCommand(model: model)
             }
+            ChapterCommands()
         }
 
         // Native Settings window: ⌘, opens it.

@@ -80,4 +80,22 @@ final class TitleDetailModel {
         let database = database, mangaID = mangaID
         Task { try? await database.addToNewCategory(named: name, mangaID: mangaID) }
     }
+
+    // MARK: Chapters (keyed by sourceChapterID, the list's selection)
+
+    func setRead(_ isRead: Bool, chapters keys: Set<String>) {
+        let ids = page?.chapters.filter { keys.contains($0.sourceChapterID) }.compactMap(\.id) ?? []
+        let database = database
+        Task { try? await database.setRead(isRead, chapterIDs: ids) }
+    }
+
+    func markPreviousRead(before key: String) {
+        guard let id = chapter(key)?.id else { return }
+        let database = database
+        Task { try? await database.markPreviousRead(chapterID: id) }
+    }
+
+    func chapter(_ key: String) -> ChapterRecord? {
+        page?.chapters.first { $0.sourceChapterID == key }
+    }
 }
