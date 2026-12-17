@@ -1,8 +1,7 @@
 import Foundation
 import GRDB
 
-/// The app's SQLite database (GRDB). The schema lives in `migrator`;
-/// step 1 registers the tables planned in PORTING.md.
+/// The app's SQLite database (GRDB). The schema lives in `migrator`.
 public final class AppDatabase: Sendable {
     public let writer: any DatabaseWriter
 
@@ -24,6 +23,65 @@ public final class AppDatabase: Sendable {
     }
 
     static var migrator: DatabaseMigrator {
-        DatabaseMigrator()
+        var migrator = DatabaseMigrator()
+        migrator.registerMigration("v1") { db in
+            try db.create(table: "manga") { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.column("sourceKey", .text).notNull().unique()
+                t.column("sourceID", .text).notNull()
+                t.column("sourceMangaID", .text).notNull()
+                t.column("title", .text).notNull()
+                t.column("coverURL", .text)
+                t.column("url", .text)
+                t.column("author", .text)
+                t.column("artist", .text)
+                t.column("description", .text)
+                t.column("genres", .jsonText).notNull().defaults(to: "[]")
+                t.column("status", .text).notNull().defaults(to: "unknown")
+                t.column("inLibrary", .boolean).notNull().defaults(to: false).indexed()
+                t.column("dateAdded", .datetime)
+                t.column("updatedAt", .datetime)
+                t.column("lastChapterID", .text)
+                t.column("lastChapterNumber", .double)
+                t.column("lastPage", .integer).notNull().defaults(to: 0)
+                t.column("lastReadAt", .datetime)
+            }
+            try db.create(table: "chapter") { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.column("mangaID", .integer).notNull().references("manga", onDelete: .cascade)
+                t.column("sourceChapterID", .text).notNull()
+                t.column("title", .text).notNull()
+                t.column("number", .double)
+                t.column("volume", .double)
+                t.column("scanlator", .text)
+                t.column("language", .text)
+                t.column("uploadDate", .datetime)
+                t.column("url", .text)
+                t.column("isRead", .boolean).notNull().defaults(to: false)
+                t.column("lastPageRead", .integer).notNull().defaults(to: 0)
+                t.column("pageCount", .integer).notNull().defaults(to: 0)
+                t.column("readAt", .datetime).indexed()
+                t.column("dateFetched", .datetime)
+                t.uniqueKey(["mangaID", "sourceChapterID"])
+            }
+            try db.create(table: "category") { t in
+                t.autoIncrementedPrimaryKey("id")
+                t.column("name", .text).notNull().unique()
+                t.column("sortOrder", .integer).notNull()
+            }
+            try db.create(table: "manga_category") { t in
+                t.column("mangaID", .integer).notNull().references("manga", onDelete: .cascade)
+                t.column("categoryID", .integer).notNull().indexed()
+                    .references("category", onDelete: .cascade)
+                t.primaryKey(["mangaID", "categoryID"])
+            }
+            try db.create(table: "source_setting") { t in
+                t.column("sourceID", .text).notNull()
+                t.column("key", .text).notNull()
+                t.column("value", .jsonText).notNull()
+                t.primaryKey(["sourceID", "key"])
+            }
+        }
+        return migrator
     }
 }
