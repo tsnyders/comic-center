@@ -36,6 +36,8 @@ The product is `macos-native/build/Build/Products/Release/Yomi.app`.
 ## App settings
 
 - Deployment target macOS 26.0, Swift 6 language mode.
+- Library database: `~/Library/Containers/com.comiccenter.yomi.mac/Data/Library/Application Support/Yomi/yomi.sqlite`
+  (GRDB, WAL), opened once at launch by `AppModel`.
 - App Sandbox with `network.client` and `files.user-selected.read-write` (`Yomi/Yomi.entitlements`).
 - Fonts: Hanken Grotesk (variable) and Space Mono, copied into `Contents/Resources/Fonts` and
   registered by `ATSApplicationFontsPath` in `Yomi/Info.plist`.
