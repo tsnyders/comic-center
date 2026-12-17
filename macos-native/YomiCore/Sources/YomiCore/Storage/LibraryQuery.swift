@@ -1,0 +1,159 @@
+import Foundation
+import GRDB
+
+/// One title on the Library screen: what a cover card, list row or continue card shows.
+public struct LibraryItem: Decodable, Sendable, Hashable, Identifiable, FetchableRecord {
+    public var id: Int64
+    public var title: String
+    public var sourceID: String
+    public var coverURL: URL?
+    public var dateAdded: Date?
+    public var lastReadAt: Date?
+    public var lastChapterID: String?
+    public var lastChapterNumber: Double?
+    public var chapterCount: Int
+    public var unreadCount: Int
+
+    public var readCount: Int { chapterCount - unreadCount }
+}
+
+/// The orders the Library offers; each has its natural direction.
+public enum LibrarySort: String, CaseIterable, Sendable, Hashable {
+    /// A to Z.
+    case title
+    /// Most recently read first; never-read titles last.
+    case lastRead
+    /// Newest in the library first.
+    case dateAdded
+    /// Most unread chapters first.
+    case unreadCount
+}
+
+/// What the Library grid shows: a category (nil = All), order, filters and title search.
+public struct LibraryQuery: Sendable, Hashable {
+    public var categoryID: Int64?
+    public var sort: LibrarySort
+    public var unreadOnly: Bool
+    /// Case-insensitive substring of the title; blank means no search.
+    public var search: String
+
+    public init(categoryID: Int64? = nil, sort: LibrarySort = .title, unreadOnly: Bool = false, search: String = "") {
+        self.categoryID = categoryID
+        self.sort = sort
+        self.unreadOnly = unreadOnly
+        self.search = search
+    }
+}
+
+/// Everything the Library screen draws, read in one transaction so the parts agree.
+public struct LibraryPage: Sendable, Hashable {
+    /// Titles matching the query, in its order.
+    public var items: [LibraryItem]
+    /// Recently read titles with unread chapters, newest first; ignores the query.
+    public var continueReading: [LibraryItem]
+    /// The category chips, in display order.
+    public var categories: [CategoryRecord]
+
+    public init(items: [LibraryItem] = [], continueReading: [LibraryItem] = [], categories: [CategoryRecord] = []) {
+        self.items = items
+        self.continueReading = continueReading
+        self.categories = categories
+    }
+}
+
+extension AppDatabase {
+    /// How many continue-reading cards the Library shows.
+    public static let continueReadingLimit = 8
+
+    /// The Library screen for `query`, now.
+    public func libraryPage(_ query: LibraryQuery) throws -> LibraryPage {
+        try writer.read { try Self.libraryPage($0, query: query) }
+    }
+
+    /// The Library screen for `query`, then again after every change to the tables it reads
+    /// (an import, reading progress, removal). GRDB fetches off the main thread; values arrive
+    /// on the iterating task.
+    public func libraryPages(_ query: LibraryQuery) -> AsyncValueObservation<LibraryPage> {
+        ValueObservation
+            .tracking { try Self.libraryPage($0, query: query) }
+            .removeDuplicates()
+            .values(in: writer)
+    }
+
+    /// Marks every chapter of a title read. History (`readAt`) is left alone.
+    public func markAllRead(mangaID: Int64) async throws {
+        try await writer.write { db in
+            try db.execute(sql: "UPDATE chapter SET isRead = 1 WHERE mangaID = ? AND isRead = 0", arguments: [mangaID])
+        }
+    }
+
+    /// Takes a title out of the library and out of its categories. The row and its chapters
+    /// stay, so reading history and progress survive adding it back.
+    public func removeFromLibrary(mangaID: Int64) async throws {
+        try await writer.write { db in
+            try db.execute(sql: "UPDATE manga SET inLibrary = 0 WHERE id = ?", arguments: [mangaID])
+            try db.execute(sql: "DELETE FROM manga_category WHERE mangaID = ?", arguments: [mangaID])
+        }
+    }
+
+    static func libraryPage(_ db: Database, query: LibraryQuery) throws -> LibraryPage {
+        try LibraryPage(
+            items: libraryItems(db, query: query),
+            continueReading: continueReading(db, limit: continueReadingLimit),
+            categories: CategoryRecord.order(Column("sortOrder"), Column("id")).fetchAll(db))
+    }
+
+    /// Counts come from correlated subqueries on chapter(mangaID, …), the unique key's index,
+    /// so a large library costs one index range scan per title.
+    private static let itemColumns = """
+        SELECT m.id, m.title, m.sourceID, m.coverURL, m.dateAdded, m.lastReadAt,
+               m.lastChapterID, m.lastChapterNumber,
+               (SELECT COUNT(*) FROM chapter c WHERE c.mangaID = m.id) AS chapterCount,
+               (SELECT COUNT(*) FROM chapter c WHERE c.mangaID = m.id AND c.isRead = 0) AS unreadCount
+        FROM manga m
+        """
+
+    static func libraryItems(_ db: Database, query: LibraryQuery) throws -> [LibraryItem] {
+        var conditions = ["m.inLibrary = 1"]
+        var arguments = StatementArguments()
+        if let categoryID = query.categoryID {
+            conditions.append("m.id IN (SELECT mangaID FROM manga_category WHERE categoryID = ?)")
+            arguments += [categoryID]
+        }
+        let search = query.search.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !search.isEmpty {
+            conditions.append(#"m.title LIKE ? ESCAPE '\'"#)
+            arguments += ["%" + likeEscaped(search) + "%"]
+        }
+        if query.unreadOnly {
+            conditions.append("EXISTS (SELECT 1 FROM chapter c WHERE c.mangaID = m.id AND c.isRead = 0)")
+        }
+        let order = switch query.sort {
+        case .title: "m.title COLLATE NOCASE, m.id"
+        case .lastRead: "m.lastReadAt IS NULL, m.lastReadAt DESC, m.title COLLATE NOCASE, m.id"
+        case .dateAdded: "m.dateAdded IS NULL, m.dateAdded DESC, m.title COLLATE NOCASE, m.id"
+        case .unreadCount: "unreadCount DESC, m.title COLLATE NOCASE, m.id"
+        }
+        let sql = "\(itemColumns) WHERE \(conditions.joined(separator: " AND ")) ORDER BY \(order)"
+        return try LibraryItem.fetchAll(db, sql: sql, arguments: arguments)
+    }
+
+    static func continueReading(_ db: Database, limit: Int) throws -> [LibraryItem] {
+        try LibraryItem.fetchAll(db, sql: """
+            SELECT * FROM (\(itemColumns) WHERE m.inLibrary = 1 AND m.lastReadAt IS NOT NULL)
+            WHERE unreadCount > 0
+            ORDER BY lastReadAt DESC, id
+            LIMIT ?
+            """, arguments: [limit])
+    }
+
+    /// Escapes LIKE wildcards so a search for "100%" matches the text literally.
+    static func likeEscaped(_ text: String) -> String {
+        var out = ""
+        for ch in text {
+            if ch == "\\" || ch == "%" || ch == "_" { out.append("\\") }
+            out.append(ch)
+        }
+        return out
+    }
+}
