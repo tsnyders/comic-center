@@ -62,7 +62,7 @@ final class TitleDetailModel {
         let database = database, mangaID = mangaID
         Task {
             do {
-                try await database.refreshTitle(mangaID: mangaID, sources: .app)
+                try await database.refreshTitle(mangaID: mangaID, sources: OnlineSources.registry)
             } catch {
                 refreshError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
             }

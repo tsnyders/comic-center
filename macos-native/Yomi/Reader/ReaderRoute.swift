@@ -9,13 +9,6 @@ struct ReaderRoute: Codable, Hashable {
     var chapterID: Int64?
 }
 
-/// The reader's sources. AllManga lists its pages only inside a web page, so the reader's
-/// copy has the in-app browser; a site check it cannot pass alone is shown in a panel.
-@MainActor
-enum ReaderSources {
-    static let registry = SourceRegistry([MangaDexSource(), AllMangaSource(browser: WebBrowser()), AsuraScansSource()])
-}
-
 /// What the Reader menu acts on: the reader in the key window.
 struct ReaderActions {
     let hasNext: Bool

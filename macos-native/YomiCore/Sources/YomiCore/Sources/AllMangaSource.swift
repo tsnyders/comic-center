@@ -24,8 +24,11 @@ public struct AllMangaSource: MangaSource {
     let client: HTTPClient
     let browser: (any BrowserFetching)?
 
-    public init(browser: (any BrowserFetching)? = nil, session: URLSession = .shared) {
-        self.init(client: HTTPClient(session: session), browser: browser)
+    /// `clearance` lets a Cloudflare check on the API be passed in the in-app browser.
+    public init(
+        browser: (any BrowserFetching)? = nil, session: URLSession = .shared, clearance: CloudflareClearance? = nil
+    ) {
+        self.init(client: HTTPClient(session: session, clearance: clearance), browser: browser)
     }
 
     init(client: HTTPClient, browser: (any BrowserFetching)?) {

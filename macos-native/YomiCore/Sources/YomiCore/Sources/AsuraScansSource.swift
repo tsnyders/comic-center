@@ -23,8 +23,9 @@ public struct AsuraScansSource: MangaSource {
 
     let client: HTTPClient
 
-    public init(session: URLSession = .shared) {
-        self.init(client: HTTPClient(session: session, userAgent: Self.userAgent))
+    /// `clearance` lets a Cloudflare check be passed in the in-app browser.
+    public init(session: URLSession = .shared, clearance: CloudflareClearance? = nil) {
+        self.init(client: HTTPClient(session: session, userAgent: Self.userAgent, clearance: clearance))
     }
 
     init(client: HTTPClient) {

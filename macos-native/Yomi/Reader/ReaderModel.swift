@@ -187,7 +187,7 @@ final class ReaderModel {
 
     private func loadChapter(_ chapter: ChapterRecord) async {
         guard let manga = title?.manga else { return }
-        guard let source = ReaderSources.registry[manga.sourceID] else {
+        guard let source = OnlineSources.registry[manga.sourceID] else {
             readerLog.error("No source \(manga.sourceID, privacy: .public) for title \(self.mangaID)")
             phase = .failed(
                 "This title comes from a source the Mac app doesn’t have, so its pages can’t be loaded.",
@@ -291,7 +291,7 @@ final class ReaderModel {
     private func load(_ index: Int) {
         guard urls.indices.contains(index), let manga = title?.manga else { return }
         let url = urls[index]
-        let source = ReaderSources.registry[manga.sourceID]
+        let source = OnlineSources.registry[manga.sourceID]
         let box: PageLoader.Box = layout.isPaged ? .page : .strip
         pages[index] = .loading
         pageTasks[index] = Task {
