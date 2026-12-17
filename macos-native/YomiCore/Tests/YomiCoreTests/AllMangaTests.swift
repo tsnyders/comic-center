@@ -26,6 +26,8 @@ final class ScriptedBrowser: BrowserFetching, @unchecked Sendable {
         guard let next = script.withLock({ $0.isEmpty ? nil : $0.removeFirst() }) else { throw BrowserError.timedOut }
         return try JSONSerialization.data(withJSONObject: next)
     }
+
+    func clearance(for url: URL, timeout: Duration, interactive: Bool) async throws -> String? { nil }
 }
 
 private func allManga(_ fixture: String, browser: (any BrowserFetching)? = nil) -> (AllMangaSource, FixtureTransport) {

@@ -11,6 +11,8 @@ public struct HTTPStatusError: Error, Equatable {
 /// Async HTTP for sources: optional per-source rate limit, rejects non-2xx.
 /// A 429 pauses the limiter for the server's `Retry-After` and retries, up to
 /// `maxRetries` times; waits longer than `maxWait` fail at once instead.
+/// A Cloudflare challenge is cleared once through `clearance` and retried with
+/// the browser's cookie and user agent, else fails with `SiteCheckRequired`.
 /// Tests swap the `Transport` for recorded fixtures.
 public struct HTTPClient: Sendable {
     public typealias Transport = @Sendable (URLRequest) async throws -> (Data, HTTPURLResponse)
@@ -19,13 +21,17 @@ public struct HTTPClient: Sendable {
     let limiter: RateLimiter?
     /// Sent when a request has no User-Agent of its own.
     let userAgent: String?
+    let clearance: CloudflareClearance?
     var maxRetries = 2
     var maxWait: Duration = .seconds(60)
     /// Waits out a 429 when there is no limiter to pause; swapped in tests.
     var sleep: @Sendable (Duration) async throws -> Void = { try await Task.sleep(for: $0) }
 
-    public init(session: URLSession = .shared, limiter: RateLimiter? = nil, userAgent: String? = nil) {
-        self.init(limiter: limiter, userAgent: userAgent) { request in
+    public init(
+        session: URLSession = .shared, limiter: RateLimiter? = nil, userAgent: String? = nil,
+        clearance: CloudflareClearance? = nil
+    ) {
+        self.init(limiter: limiter, userAgent: userAgent, clearance: clearance) { request in
             let (data, response) = try await session.data(for: request)
             guard let http = response as? HTTPURLResponse else {
                 throw URLError(.badServerResponse)
@@ -34,10 +40,14 @@ public struct HTTPClient: Sendable {
         }
     }
 
-    public init(limiter: RateLimiter? = nil, userAgent: String? = nil, transport: @escaping Transport) {
+    public init(
+        limiter: RateLimiter? = nil, userAgent: String? = nil, clearance: CloudflareClearance? = nil,
+        transport: @escaping Transport
+    ) {
         self.transport = transport
         self.limiter = limiter
         self.userAgent = userAgent
+        self.clearance = clearance
     }
 
     public func data(for request: URLRequest) async throws -> Data {
@@ -56,6 +66,34 @@ public struct HTTPClient: Sendable {
         if let userAgent, request.value(forHTTPHeaderField: "User-Agent") == nil {
             request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
         }
+        if let clearance, let url = request.url, let cookie = await clearance.cookie(for: url) {
+            Self.apply(cookie, clearance, to: &request)
+        }
+        let (data, response) = try await sendRetrying(request)
+        guard Cloudflare.isChallenge(response, body: data) else { return (data, response) }
+        guard let clearance, let url = request.url else {
+            throw SiteCheckRequired(url: request.url, underlying: nil)
+        }
+        do {
+            if let cookie = try await clearance.solve(url) { Self.apply(cookie, clearance, to: &request) }
+        } catch {
+            throw SiteCheckRequired(url: url, underlying: error)
+        }
+        let retried = try await sendRetrying(request)
+        guard !Cloudflare.isChallenge(retried.1, body: retried.0) else {
+            await clearance.forget(url)
+            throw SiteCheckRequired(url: url, underlying: nil)
+        }
+        return retried
+    }
+
+    /// Clearance cookies only work with the user agent that earned them.
+    private static func apply(_ cookie: String, _ clearance: CloudflareClearance, to request: inout URLRequest) {
+        request.setValue(cookie, forHTTPHeaderField: "Cookie")
+        request.setValue(clearance.userAgent, forHTTPHeaderField: "User-Agent")
+    }
+
+    private func sendRetrying(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {
         var attempt = 0
         while true {
             try await limiter?.acquire()
