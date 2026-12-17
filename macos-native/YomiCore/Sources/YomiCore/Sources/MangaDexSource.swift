@@ -11,8 +11,10 @@ public struct MangaDexSource: MangaSource {
     public let name = "MangaDex"
     public let baseURL = URL(string: "https://mangadex.org")!
     public let language = "en"
-    public var imageHeaders: [String: String] { [:] }
+    /// MangaDex asks clients to identify themselves and not to fake a browser or Referer.
+    public var imageHeaders: [String: String] { ["User-Agent": Self.userAgent] }
 
+    static let userAgent = "Yomi (macOS)"
     static let api = URL(string: "https://api.mangadex.org")!
     static let covers = "https://uploads.mangadex.org/covers"
     static let pageSize = 20
@@ -30,7 +32,7 @@ public struct MangaDexSource: MangaSource {
             settings: SourceSettings(sourceID: "mangadex_en_v5", database: database),
             client: HTTPClient(
                 session: session, limiter: RateLimiter(permits: 5, per: .seconds(1)),
-                userAgent: "Yomi (macOS)"),
+                userAgent: Self.userAgent),
             atHomeLimiter: RateLimiter(permits: 40, per: .seconds(60)))
     }
 

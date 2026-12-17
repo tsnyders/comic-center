@@ -13,7 +13,7 @@ public struct AsuraScansSource: MangaSource {
     public let baseURL = URL(string: "https://asurascans.com")!
     public let language = "en"
     public var imageHeaders: [String: String] {
-        ["Referer": "https://asurascans.com/", "Origin": "https://asurascans.com"]
+        ["Referer": "https://asurascans.com/", "Origin": "https://asurascans.com", "User-Agent": Self.userAgent]
     }
 
     static let api = URL(string: "https://api.asurascans.com/api")!
