@@ -38,7 +38,7 @@ private func manga(_ db: AppDatabase, _ sourceKey: String) throws -> MangaRecord
     let rows = try chapters(db, "mangadex_en_v5::a1b2")
     #expect(rows.map(\.sourceChapterID) == ["ch-1", "ch-2", "ch-2.5"])
     #expect(rows.map(\.isRead) == [true, false, false])
-    #expect(rows[0].uploadDate == Date.iso8601("2024-01-05T00:00:00Z"))
+    #expect(rows[0].uploadDate == local("2024-01-05T00:00:00"))
     #expect(rows[1].lastPageRead == 5 && rows[1].pageCount == 20)
     #expect(try db.unreadCount(mangaID: try #require(frieren.id)) == 2)
 
