@@ -2,7 +2,7 @@ import Foundation
 import GRDB
 
 /// One title on the Library screen: what a cover card, list row or continue card shows.
-public struct LibraryItem: Decodable, Sendable, Hashable, Identifiable, FetchableRecord {
+public struct LibraryEntry: Decodable, Sendable, Hashable, Identifiable, FetchableRecord {
     public var id: Int64
     public var title: String
     public var sourceID: String
@@ -48,13 +48,13 @@ public struct LibraryQuery: Sendable, Hashable {
 /// Everything the Library screen draws, read in one transaction so the parts agree.
 public struct LibraryPage: Sendable, Hashable {
     /// Titles matching the query, in its order.
-    public var items: [LibraryItem]
+    public var items: [LibraryEntry]
     /// Recently read titles with unread chapters, newest first; ignores the query.
-    public var continueReading: [LibraryItem]
+    public var continueReading: [LibraryEntry]
     /// The category chips, in display order.
     public var categories: [CategoryRecord]
 
-    public init(items: [LibraryItem] = [], continueReading: [LibraryItem] = [], categories: [CategoryRecord] = []) {
+    public init(items: [LibraryEntry] = [], continueReading: [LibraryEntry] = [], categories: [CategoryRecord] = []) {
         self.items = items
         self.continueReading = continueReading
         self.categories = categories
@@ -113,7 +113,7 @@ extension AppDatabase {
         FROM manga m
         """
 
-    static func libraryItems(_ db: Database, query: LibraryQuery) throws -> [LibraryItem] {
+    static func libraryItems(_ db: Database, query: LibraryQuery) throws -> [LibraryEntry] {
         var conditions = ["m.inLibrary = 1"]
         var arguments = StatementArguments()
         if let categoryID = query.categoryID {
@@ -135,11 +135,11 @@ extension AppDatabase {
         case .unreadCount: "unreadCount DESC, m.title COLLATE NOCASE, m.id"
         }
         let sql = "\(itemColumns) WHERE \(conditions.joined(separator: " AND ")) ORDER BY \(order)"
-        return try LibraryItem.fetchAll(db, sql: sql, arguments: arguments)
+        return try LibraryEntry.fetchAll(db, sql: sql, arguments: arguments)
     }
 
-    static func continueReading(_ db: Database, limit: Int) throws -> [LibraryItem] {
-        try LibraryItem.fetchAll(db, sql: """
+    static func continueReading(_ db: Database, limit: Int) throws -> [LibraryEntry] {
+        try LibraryEntry.fetchAll(db, sql: """
             SELECT * FROM (\(itemColumns) WHERE m.inLibrary = 1 AND m.lastReadAt IS NOT NULL)
             WHERE unreadCount > 0
             ORDER BY lastReadAt DESC, id

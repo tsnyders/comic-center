@@ -1,7 +1,7 @@
 import SwiftUI
 import YomiCore
 
-extension LibraryItem {
+extension LibraryEntry {
     /// "Ch 142" for the last chapter read, nil before the first read.
     var lastChapterText: String? {
         lastChapterNumber.map { "Ch " + $0.formatted(.number.grouping(.never).precision(.fractionLength(0...2))) }
@@ -36,7 +36,7 @@ struct UnreadBadge: View {
 
 /// A grid card: 2:3 cover with the unread badge, title, then source and last chapter.
 struct LibraryCoverCard: View {
-    let item: LibraryItem
+    let item: LibraryEntry
     var isFocused = false
 
     var body: some View {
@@ -74,7 +74,7 @@ struct LibraryCoverCard: View {
 
 /// A list row: small cover, title and source, last chapter, last read, unread badge.
 struct LibraryListRow: View {
-    let item: LibraryItem
+    let item: LibraryEntry
     var isFocused = false
 
     var body: some View {
@@ -120,7 +120,7 @@ struct LibraryListRow: View {
 /// source and unread count, read progress, and a Resume button. Content, so a plain surface;
 /// only the button is glass.
 struct ContinueReadingCard: View {
-    let item: LibraryItem
+    let item: LibraryEntry
     let resume: () -> Void
 
     private var progress: Double {

@@ -29,7 +29,7 @@ struct LibraryView: View {
     /// The card with keyboard focus; Return opens it and the arrow keys move it.
     @FocusState private var focusedID: Int64?
     /// The title waiting for the Remove confirmation.
-    @State private var pendingRemoval: LibraryItem?
+    @State private var pendingRemoval: LibraryEntry?
 
     private static let cardMinWidth: CGFloat = 128
     private static let gridSpacing: CGFloat = 18
@@ -140,16 +140,16 @@ struct LibraryView: View {
 
     // MARK: Actions
 
-    private func open(_ item: LibraryItem) {
+    private func open(_ item: LibraryEntry) {
         onOpen(TitleRoute(id: item.id, title: item.title))
     }
 
     /// The live observation redraws the card once the write lands; a failed write leaves it as it was.
-    private func markAllRead(_ item: LibraryItem) {
+    private func markAllRead(_ item: LibraryEntry) {
         Task { try? await database.markAllRead(mangaID: item.id) }
     }
 
-    private func remove(_ item: LibraryItem) {
+    private func remove(_ item: LibraryEntry) {
         Task {
             try? await database.removeFromLibrary(mangaID: item.id)
             // The sidebar count, and the empty library state once the last title goes.
@@ -158,7 +158,7 @@ struct LibraryView: View {
     }
 
     /// Arrow keys: ← and → step one title, ↑ and ↓ a grid row (one row in the list).
-    private func moveFocus(_ key: KeyEquivalent, in items: [LibraryItem], proxy: ScrollViewProxy) -> KeyPress.Result {
+    private func moveFocus(_ key: KeyEquivalent, in items: [LibraryEntry], proxy: ScrollViewProxy) -> KeyPress.Result {
         let row = layout == .grid ? columnCount : 1
         let step: Int
         switch key {
@@ -182,7 +182,7 @@ struct LibraryView: View {
     /// The most recently read titles that still have unread chapters, newest first.
     /// One card fills the width as in the design; more scroll sideways.
     @ViewBuilder
-    private func continueReading(_ items: [LibraryItem]) -> some View {
+    private func continueReading(_ items: [LibraryEntry]) -> some View {
         Group {
             if items.count == 1, let item = items.first {
                 ContinueReadingCard(item: item) { open(item) }
@@ -245,7 +245,7 @@ struct LibraryView: View {
 
     // MARK: Grid and list
 
-    private func grid(_ items: [LibraryItem]) -> some View {
+    private func grid(_ items: [LibraryEntry]) -> some View {
         LazyVGrid(
             columns: Array(repeating: GridItem(.flexible(), spacing: Self.gridSpacing, alignment: .top), count: columnCount),
             alignment: .leading, spacing: 22
@@ -257,7 +257,7 @@ struct LibraryView: View {
         }
     }
 
-    private func list(_ items: [LibraryItem]) -> some View {
+    private func list(_ items: [LibraryEntry]) -> some View {
         LazyVStack(alignment: .leading, spacing: 2) {
             ForEach(items) { item in
                 LibraryListRow(item: item, isFocused: focusedID == item.id)
@@ -266,7 +266,7 @@ struct LibraryView: View {
         }
     }
 
-    private func interactions(_ item: LibraryItem) -> TitleInteractions {
+    private func interactions(_ item: LibraryEntry) -> TitleInteractions {
         TitleInteractions(
             item: item, focusedID: $focusedID,
             open: { open(item) }, markAllRead: { markAllRead(item) }, remove: { pendingRemoval = item })
@@ -304,7 +304,7 @@ extension LibrarySort {
 /// What a grid card or list row does: click to focus, double-click or Return to open,
 /// the context menu, and one VoiceOver element with the same actions.
 private struct TitleInteractions: ViewModifier {
-    let item: LibraryItem
+    let item: LibraryEntry
     var focusedID: FocusState<Int64?>.Binding
     let open: () -> Void
     let markAllRead: () -> Void
