@@ -32,7 +32,7 @@ final class FixtureTransport: @unchecked Sendable {
                 return (body, response)
             }
         }
-        throw URLError(.fileDoesNotExist, userInfo: [NSURLErrorFailingURLStringErrorKey: request.url?.absoluteString ?? ""])
+        throw URLError(.fileDoesNotExist, userInfo: [NSURLErrorFailingURLErrorKey: request.url as Any])
     }
 
     var client: HTTPClient { HTTPClient { try await self($0) } }
