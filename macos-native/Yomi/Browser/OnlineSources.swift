@@ -5,6 +5,8 @@ import YomiCore
 /// passed there once (in a panel if it does not clear by itself), then its cookie is reused.
 @MainActor
 enum OnlineSources {
+    /// MangaDex: Browse opens on it.
+    nonisolated static let defaultID = "mangadex_en_v5"
     static let browser = WebBrowser()
     static let registry: SourceRegistry = {
         let clearance = CloudflareClearance(browser: browser)

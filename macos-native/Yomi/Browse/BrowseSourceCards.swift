@@ -1,0 +1,80 @@
+import SwiftUI
+import YomiCore
+
+/// The sources as gradient cards in one row (.y-source-card); clicking one selects it.
+struct BrowseSourceCards: View {
+    let selectedID: String
+    let select: (String) -> Void
+
+    var body: some View {
+        HStack(spacing: 14) {
+            ForEach(OnlineSources.registry.all, id: \.id) { source in
+                Button { select(source.id) } label: {
+                    BrowseSourceCard(name: source.name, look: .of(source.id), isSelected: source.id == selectedID)
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(source.id == selectedID ? .isSelected : [])
+            }
+        }
+    }
+}
+
+/// A source's card colours and line, from the design's gradients.
+struct BrowseSourceLook {
+    let colors: [Color]
+    let caption: String
+
+    static func of(_ sourceID: String) -> Self {
+        switch sourceID {
+        case "mangadex_en_v5": Self(colors: [Color(rgb: 0x2DD4BF), Color(rgb: 0x0E7490)], caption: "Multi-language · Genres")
+        case "asurascans_en": Self(colors: [Color(rgb: 0xFF6A3D), Color(rgb: 0xC0264E)], caption: "Manhwa · English")
+        case "all_manga_en": Self(colors: [Color(rgb: 0x60A5FA), Color(rgb: 0x1D4ED8)], caption: "Manga · English")
+        default: Self(colors: [Color(rgb: 0xF472B6), Color(rgb: 0x9D174D)], caption: "Source")
+        }
+    }
+}
+
+private struct BrowseSourceCard: View {
+    let name: String
+    let look: BrowseSourceLook
+    let isSelected: Bool
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: YomiTheme.Radius.lg, style: .continuous)
+        VStack(alignment: .leading, spacing: 4) {
+            Text(name)
+                .yomiText(YomiTheme.title)
+                .foregroundStyle(.white)
+            Text(look.caption)
+                .yomiText(YomiTheme.labelSm)
+                .foregroundStyle(.white.opacity(0.7))
+        }
+        .lineLimit(1)
+        .padding(18)
+        .frame(maxWidth: .infinity, minHeight: 116, alignment: .bottomLeading)
+        .background(LinearGradient(colors: look.colors, startPoint: .topLeading, endPoint: .bottomTrailing), in: shape)
+        .overlay { shape.strokeBorder(.white.opacity(isSelected ? 0.95 : 0), lineWidth: 2.5) }
+        .overlay(alignment: .topTrailing) {
+            if isSelected {
+                Image(YomiIcon.check)
+                    .resizable()
+                    .frame(width: 12, height: 12)
+                    .foregroundStyle(look.colors[1])
+                    .padding(6)
+                    .background(.white, in: Circle())
+                    .padding(12)
+            }
+        }
+        .opacity(isSelected ? 1 : 0.82)
+        .contentShape(shape)
+    }
+}
+
+private extension Color {
+    /// A colour from a 0xRRGGBB literal, as the design's CSS gives them.
+    init(rgb: UInt32) {
+        self.init(
+            red: Double((rgb >> 16) & 0xFF) / 255, green: Double((rgb >> 8) & 0xFF) / 255,
+            blue: Double(rgb & 0xFF) / 255)
+    }
+}

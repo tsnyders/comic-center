@@ -30,8 +30,10 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     /// The selected section, kept between launches.
     @AppStorage("selectedSection") private var section: AppSection = .library
-    /// The toolbar search; the Library filters its titles by it (Browse will search sources).
+    /// The toolbar search: the Library filters its titles by it; Browse searches the selected source.
     @State private var searchText = ""
+    /// Browse's selected source, for the search prompt.
+    @AppStorage("browseSource") private var browseSourceID = OnlineSources.defaultID
     /// Titles pushed over the section; cleared when the section changes.
     @State private var path: [TitleRoute] = []
 
@@ -63,8 +65,11 @@ struct RootView: View {
         }
         // The split view adds the system sidebar toggle to the toolbar itself; on macOS 26
         // toolbar items and the search field get Liquid Glass without extra styling.
-        .searchable(text: $searchText, placement: .toolbar, prompt: "Search")
-        .onChange(of: section) { path = [] }
+        .searchable(text: $searchText, placement: .toolbar, prompt: searchPrompt)
+        .onChange(of: section) {
+            path = []
+            searchText = ""
+        }
         .frame(minWidth: 820, minHeight: 540)
         // Android backups are yomi_backup_*.json files.
         .fileImporter(isPresented: $model.isChoosingBackup, allowedContentTypes: [.json]) { result in
@@ -81,6 +86,10 @@ struct RootView: View {
 }
 
 extension RootView {
+    private var searchPrompt: String {
+        section == .browse ? "Search \(SourceRegistry.name(of: browseSourceID))" : "Search"
+    }
+
     /// A sidebar row (.g-side__item): 18pt icon in signal, label 13/500 in text-1.
     private func row(_ item: AppSection) -> some View {
         Label {
@@ -148,9 +157,9 @@ private struct SectionView: View {
                     icon: .clock, title: "Nothing read yet",
                     message: "Chapters you open are listed here, newest first.")
             case .browse:
-                EmptyStateView(
-                    icon: .compass, title: "Browse sources",
-                    message: "MangaDex, AllManga and Asura Scans arrive here in a later step.")
+                if let database = model.database {
+                    BrowseView(database: database, search: searchText, onOpen: open)
+                }
             }
         }
         .navigationTitle(section.title)

@@ -16,8 +16,8 @@ final class CoverBitmap: @unchecked Sendable {
 }
 
 extension SourceRegistry {
-    /// The app's sources. Used for names and image headers; Browse builds its own with the
-    /// database and the browser bridge.
+    /// The app's sources without the browser. Used for names and image headers; loading goes
+    /// through `OnlineSources`.
     static let app = SourceRegistry([MangaDexSource(), AllMangaSource(), AsuraScansSource()])
 
     /// The display name of a source id; titles from unmapped Tachiyomi sources have none.
