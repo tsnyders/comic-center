@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import os
 import YomiCore
 
 /// The title screen's state: the page from the database, kept live by a GRDB observation,
@@ -17,6 +18,7 @@ final class TitleDetailModel {
     /// Why the last refresh failed; shown in a banner with Retry.
     private(set) var refreshError: String?
     private var didAutoRefresh = false
+    private static let log = Logger(subsystem: "com.comiccenter.yomi.mac", category: "title")
 
     init(database: AppDatabase, mangaID: Int64) {
         self.database = database
@@ -31,8 +33,12 @@ final class TitleDetailModel {
     /// Follows the database for as long as the screen is shown; refreshes once from the
     /// source after the first page is on screen.
     func observe() async {
+        Self.log.debug("Observing title \(self.mangaID)")
         do {
             for try await page in database.titleDetailPages(mangaID: mangaID) {
+                if self.page == nil {
+                    Self.log.debug("Title \(self.mangaID): first page, \(page?.chapters.count ?? -1) chapters")
+                }
                 self.page = page
                 isMissing = page == nil
                 if !didAutoRefresh, canRefresh {
@@ -40,8 +46,11 @@ final class TitleDetailModel {
                     refresh()
                 }
             }
+        } catch is CancellationError {
+            // The screen went away.
         } catch {
-            // Cancelled when the screen goes away; a read error leaves the last page in place.
+            // A read error leaves the last page in place.
+            Self.log.error("Title \(self.mangaID) observation failed: \(String(describing: error), privacy: .public)")
         }
     }
 

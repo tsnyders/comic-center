@@ -1,5 +1,8 @@
+import os
 import SwiftUI
 import YomiCore
+
+private let titleLog = Logger(subsystem: "com.comiccenter.yomi.mac", category: "title")
 
 /// A title pushed from the library (or, later, from Browse).
 struct TitleRoute: Hashable {
@@ -16,6 +19,10 @@ struct TitleDetailView: View {
     var body: some View {
         if let database = app.database {
             TitleDetailScreen(database: database, route: route)
+        } else {
+            EmptyStateView(icon: .x, title: "Can’t open your library", message: "The library database is not open.")
+                .navigationTitle(route.title)
+                .onAppear { titleLog.error("Title \(route.id) opened without a database") }
         }
     }
 }
@@ -63,6 +70,11 @@ private struct TitleDetailScreen: View {
             EmptyStateView(
                 icon: .book, title: "This title is gone",
                 message: "It was removed from the database, perhaps by a backup import.")
+        } else {
+            // Never empty: modifiers on an empty view are dropped, so the title, toolbar,
+            // background and the .task that loads the page would never run.
+            ProgressView()
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 
