@@ -12,6 +12,10 @@ struct LibraryView: View {
     let database: AppDatabase
     /// The toolbar search text; titles containing it are shown.
     var search = ""
+    /// Pushes a title's page.
+    let onOpen: (TitleRoute) -> Void
+
+    @Environment(AppModel.self) private var model
 
     @AppStorage("libraryLayout") private var layout: LibraryLayout = .grid
     /// The selected chip: a category id, or 0 for All.
@@ -22,6 +26,10 @@ struct LibraryView: View {
     @State private var page: LibraryPage?
     /// Grid columns for the current width; also the step for ↑ and ↓.
     @State private var columnCount = 6
+    /// The card with keyboard focus; Return opens it and the arrow keys move it.
+    @FocusState private var focusedID: Int64?
+    /// The title waiting for the Remove confirmation.
+    @State private var pendingRemoval: LibraryItem?
 
     private static let cardMinWidth: CGFloat = 128
     private static let gridSpacing: CGFloat = 18
@@ -32,6 +40,21 @@ struct LibraryView: View {
     }
 
     var body: some View {
+        ScrollViewReader { proxy in
+            content(proxy)
+        }
+        .confirmationDialog(
+            "Remove \(pendingRemoval?.title ?? "this title") from your library?",
+            isPresented: Binding(get: { pendingRemoval != nil }, set: { if !$0 { pendingRemoval = nil } }),
+            presenting: pendingRemoval
+        ) { item in
+            Button("Remove", role: .destructive) { remove(item) }
+        } message: { _ in
+            Text("Its chapters and reading progress are kept.")
+        }
+    }
+
+    private func content(_ proxy: ScrollViewProxy) -> some View {
         ScrollView {
             if let page {
                 VStack(alignment: .leading, spacing: 0) {
@@ -49,6 +72,14 @@ struct LibraryView: View {
                 }
                 .padding(.horizontal, 24)
                 .padding(.vertical, 20)
+                .onKeyPress(.return) {
+                    guard let item = page.items.first(where: { $0.id == focusedID }) else { return .ignored }
+                    open(item)
+                    return .handled
+                }
+                .onKeyPress(keys: [.upArrow, .downArrow, .leftArrow, .rightArrow]) { press in
+                    moveFocus(press.key, in: page.items, proxy: proxy)
+                }
             }
         }
         .onGeometryChange(for: CGFloat.self) { $0.size.width } action: { width in
@@ -107,8 +138,44 @@ struct LibraryView: View {
         query.categoryID == nil && search.trimmingCharacters(in: .whitespaces).isEmpty
     }
 
-    /// Opens a title (wired to navigation with the card interactions).
-    private func open(_ item: LibraryItem) {}
+    // MARK: Actions
+
+    private func open(_ item: LibraryItem) {
+        onOpen(TitleRoute(id: item.id, title: item.title))
+    }
+
+    /// The live observation redraws the card once the write lands; a failed write leaves it as it was.
+    private func markAllRead(_ item: LibraryItem) {
+        Task { try? await database.markAllRead(mangaID: item.id) }
+    }
+
+    private func remove(_ item: LibraryItem) {
+        Task {
+            try? await database.removeFromLibrary(mangaID: item.id)
+            // The sidebar count, and the empty library state once the last title goes.
+            model.refreshLibraryCount()
+        }
+    }
+
+    /// Arrow keys: ← and → step one title, ↑ and ↓ a grid row (one row in the list).
+    private func moveFocus(_ key: KeyEquivalent, in items: [LibraryItem], proxy: ScrollViewProxy) -> KeyPress.Result {
+        let row = layout == .grid ? columnCount : 1
+        let step: Int
+        switch key {
+        case .leftArrow where layout == .grid: step = -1
+        case .rightArrow where layout == .grid: step = 1
+        case .upArrow: step = -row
+        case .downArrow: step = row
+        default: return .ignored
+        }
+        let current = items.firstIndex(where: { $0.id == focusedID })
+        let next = current.map { $0 + step } ?? 0
+        guard items.indices.contains(next) else { return .handled }
+        // Scroll first so a lazy card off screen exists before it takes focus.
+        proxy.scrollTo(items[next].id)
+        focusedID = items[next].id
+        return .handled
+    }
 
     // MARK: Continue reading
 
@@ -184,7 +251,8 @@ struct LibraryView: View {
             alignment: .leading, spacing: 22
         ) {
             ForEach(items) { item in
-                LibraryCoverCard(item: item)
+                LibraryCoverCard(item: item, isFocused: focusedID == item.id)
+                    .modifier(interactions(item))
             }
         }
     }
@@ -192,9 +260,16 @@ struct LibraryView: View {
     private func list(_ items: [LibraryItem]) -> some View {
         LazyVStack(alignment: .leading, spacing: 2) {
             ForEach(items) { item in
-                LibraryListRow(item: item)
+                LibraryListRow(item: item, isFocused: focusedID == item.id)
+                    .modifier(interactions(item))
             }
         }
+    }
+
+    private func interactions(_ item: LibraryItem) -> TitleInteractions {
+        TitleInteractions(
+            item: item, focusedID: $focusedID,
+            open: { open(item) }, markAllRead: { markAllRead(item) }, remove: { pendingRemoval = item })
     }
 
     // MARK: Empty states
@@ -223,5 +298,57 @@ extension LibrarySort {
         case .dateAdded: "Date Added"
         case .unreadCount: "Unread Count"
         }
+    }
+}
+
+/// What a grid card or list row does: click to focus, double-click or Return to open,
+/// the context menu, and one VoiceOver element with the same actions.
+private struct TitleInteractions: ViewModifier {
+    let item: LibraryItem
+    var focusedID: FocusState<Int64?>.Binding
+    let open: () -> Void
+    let markAllRead: () -> Void
+    let remove: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .id(item.id)
+            .focusable()
+            .focused(focusedID, equals: item.id)
+            // The card draws its own focus ring in signal.
+            .focusEffectDisabled()
+            .onTapGesture(count: 2, perform: open)
+            .simultaneousGesture(TapGesture().onEnded { focusedID.wrappedValue = item.id })
+            .contextMenu {
+                Button("Open", action: open)
+                Button("Mark All as Read", action: markAllRead)
+                    .disabled(item.unreadCount == 0)
+                Divider()
+                Button("Remove from Library…", role: .destructive, action: remove)
+            }
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(item.title)
+            .accessibilityValue(item.accessibilityValue)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction(.default, open)
+            .accessibilityAction(named: "Mark All as Read", markAllRead)
+            .accessibilityAction(named: "Remove from Library", remove)
+    }
+}
+
+/// A title pushed from the library. The title page replaces the placeholder in a later step.
+struct TitleRoute: Hashable {
+    let id: Int64
+    let title: String
+}
+
+struct TitlePlaceholderView: View {
+    let route: TitleRoute
+
+    var body: some View {
+        EmptyStateView(
+            icon: .book, title: route.title,
+            message: "Chapters and details for this title arrive in a later step.")
+            .navigationTitle(route.title)
     }
 }

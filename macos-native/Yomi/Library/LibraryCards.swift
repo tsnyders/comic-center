@@ -7,6 +7,13 @@ extension LibraryItem {
         lastChapterNumber.map { "Ch " + $0.formatted(.number.grouping(.never).precision(.fractionLength(0...2))) }
     }
 
+    /// What VoiceOver reads after the title: unread count, source, last chapter read.
+    var accessibilityValue: String {
+        let unread = unreadCount > 0 ? "\(unreadCount) unread" : "All read"
+        let last = lastChapterText.map { "last read \($0)" } ?? "not started"
+        return [unread, SourceRegistry.name(of: sourceID), last].joined(separator: ", ")
+    }
+
     /// The card caption: source, then the last chapter read.
     var caption: String {
         [SourceRegistry.name(of: sourceID), lastChapterText].compactMap(\.self).joined(separator: " · ")

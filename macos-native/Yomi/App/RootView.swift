@@ -32,6 +32,8 @@ struct RootView: View {
     @AppStorage("selectedSection") private var section: AppSection = .library
     /// The toolbar search; the Library filters its titles by it (Browse will search sources).
     @State private var searchText = ""
+    /// Titles pushed over the section; cleared when the section changes.
+    @State private var path: [TitleRoute] = []
 
     var body: some View {
         @Bindable var model = model
@@ -54,11 +56,15 @@ struct RootView: View {
             }
             .navigationSplitViewColumnWidth(min: 200, ideal: 232)
         } detail: {
-            SectionView(section: $section, searchText: searchText)
+            NavigationStack(path: $path) {
+                SectionView(section: $section, searchText: searchText) { path.append($0) }
+                    .navigationDestination(for: TitleRoute.self) { TitlePlaceholderView(route: $0) }
+            }
         }
         // The split view adds the system sidebar toggle to the toolbar itself; on macOS 26
         // toolbar items and the search field get Liquid Glass without extra styling.
         .searchable(text: $searchText, placement: .toolbar, prompt: "Search")
+        .onChange(of: section) { path = [] }
         .frame(minWidth: 820, minHeight: 540)
         // Android backups are yomi_backup_*.json files.
         .fileImporter(isPresented: $model.isChoosingBackup, allowedContentTypes: [.json]) { result in
@@ -107,6 +113,7 @@ private struct SectionView: View {
     @Environment(AppModel.self) private var model
     @Binding var section: AppSection
     let searchText: String
+    let open: (TitleRoute) -> Void
 
     var body: some View {
         Group {
@@ -130,7 +137,7 @@ private struct SectionView: View {
                 }
             case .library:
                 if let database = model.database {
-                    LibraryView(database: database, search: searchText)
+                    LibraryView(database: database, search: searchText, onOpen: open)
                 }
             case .updates:
                 EmptyStateView(
