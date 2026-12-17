@@ -1,4 +1,3 @@
-import 'dart:ffi';
 import 'dart:io';
 
 import 'package:comic_center/core/database/models/chapter_entry.dart';
@@ -10,17 +9,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:isar/isar.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../support/local_isar.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Directory dir;
   late Isar isar;
 
   setUpAll(() async {
-    final local = File('build/windows/x64/runner/Debug/isar.dll');
-    await Isar.initializeIsarCore(
-        libraries:
-            local.existsSync() ? {Abi.windowsX64: local.absolute.path} : {},
-        download: true);
+    await initializeLocalIsar();
   });
   setUp(() async {
     dir = await Directory.systemTemp.createTemp('yomi_download_enqueue_test_');
