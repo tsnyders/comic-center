@@ -27,16 +27,10 @@ struct TitleDetailView: View {
     }
 }
 
-/// A chapter opened from the title screen. The reader replaces the placeholder in step 5.
-struct ReaderRequest: Identifiable {
-    let chapter: ChapterRecord
-    var id: String { chapter.sourceChapterID }
-}
-
 private struct TitleDetailScreen: View {
     @State private var detail: TitleDetailModel
-    @State private var reading: ReaderRequest?
     @Environment(\.openURL) private var openURL
+    @Environment(\.openWindow) private var openWindow
     private let routeTitle: String
 
     init(database: AppDatabase, route: TitleRoute) {
@@ -51,7 +45,6 @@ private struct TitleDetailScreen: View {
             .navigationTitle(detail.page?.manga.title ?? routeTitle)
             .toolbar { toolbar }
             .task { await detail.observe() }
-            .sheet(item: $reading) { ReaderPlaceholderView(request: $0) }
     }
 
     @ViewBuilder
@@ -61,8 +54,8 @@ private struct TitleDetailScreen: View {
                 if let error = detail.refreshError {
                     RefreshErrorBanner(message: error) { detail.refresh() }
                 }
-                TitleHeader(page: page, detail: detail) { reading = ReaderRequest(chapter: $0) }
-                ChapterSection(page: page, detail: detail) { reading = ReaderRequest(chapter: $0) }
+                TitleHeader(page: page, detail: detail, read: read)
+                ChapterSection(page: page, detail: detail, read: read)
             }
             .padding(.horizontal, 24)
             .padding(.vertical, 20)
@@ -76,6 +69,12 @@ private struct TitleDetailScreen: View {
             ProgressView()
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+    }
+
+    /// Opens the chapter in a reader window, or brings its window forward.
+    private func read(_ chapter: ChapterRecord) {
+        guard let id = chapter.id else { return }
+        openWindow(id: "reader", value: ReaderRoute(mangaID: detail.mangaID, chapterID: id))
     }
 
     @ToolbarContentBuilder
@@ -110,7 +109,7 @@ private struct TitleDetailScreen: View {
     }
 }
 
-/// The title's reading direction, stored per title; the reader (step 5) follows it.
+/// The title's reading direction, stored per title; the reader follows it.
 private struct ReadingModeMenu: View {
     let detail: TitleDetailModel
 
@@ -169,41 +168,5 @@ private struct RefreshErrorBanner: View {
         .glassEffect(
             .regular.tint(YomiTheme.Palette.warning.color.opacity(0.18)),
             in: RoundedRectangle(cornerRadius: YomiTheme.Radius.md, style: .continuous))
-    }
-}
-
-/// Stands in for the reader until step 5: names the chapter that would open.
-struct ReaderPlaceholderView: View {
-    let request: ReaderRequest
-    @Environment(\.dismiss) private var dismiss
-
-    private var heading: String {
-        request.chapter.numberText.map { "Chapter \($0)" } ?? request.chapter.title
-    }
-
-    var body: some View {
-        VStack(spacing: 12) {
-            Image(YomiIcon.book)
-                .resizable()
-                .frame(width: 40, height: 40)
-                .foregroundStyle(YomiTheme.Palette.signal.color)
-            Text(heading)
-                .yomiText(YomiTheme.section)
-                .foregroundStyle(YomiTheme.Palette.text1.color)
-            if heading != request.chapter.title, !request.chapter.title.isEmpty {
-                Text(request.chapter.title)
-                    .yomiText(YomiTheme.bodyS)
-                    .foregroundStyle(YomiTheme.Palette.text2.color)
-            }
-            Text("The reader arrives in the next step.")
-                .yomiText(YomiTheme.caption)
-                .foregroundStyle(YomiTheme.Palette.text3.color)
-            Button("Done") { dismiss() }
-                .keyboardShortcut(.defaultAction)
-                .padding(.top, 8)
-        }
-        .multilineTextAlignment(.center)
-        .padding(32)
-        .frame(width: 380)
     }
 }

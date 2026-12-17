@@ -16,6 +16,7 @@ struct LibraryView: View {
     let onOpen: (TitleRoute) -> Void
 
     @Environment(AppModel.self) private var model
+    @Environment(\.openWindow) private var openWindow
 
     @AppStorage("libraryLayout") private var layout: LibraryLayout = .grid
     /// The selected chip: a category id, or 0 for All.
@@ -144,6 +145,13 @@ struct LibraryView: View {
         onOpen(TitleRoute(id: item.id, title: item.title))
     }
 
+    /// Resume opens the reader at the title's Continue chapter. Naming the chapter brings an
+    /// open reader on it forward; without one the reader works it out itself.
+    private func resume(_ item: LibraryEntry) {
+        let chapterID = (try? database.titleDetailPage(mangaID: item.id))?.resume?.chapter.id
+        openWindow(id: "reader", value: ReaderRoute(mangaID: item.id, chapterID: chapterID))
+    }
+
     /// The live observation redraws the card once the write lands; a failed write leaves it as it was.
     private func markAllRead(_ item: LibraryEntry) {
         Task { try? await database.markAllRead(mangaID: item.id) }
@@ -185,12 +193,12 @@ struct LibraryView: View {
     private func continueReading(_ items: [LibraryEntry]) -> some View {
         Group {
             if items.count == 1, let item = items.first {
-                ContinueReadingCard(item: item) { open(item) }
+                ContinueReadingCard(item: item) { resume(item) }
             } else {
                 ScrollView(.horizontal) {
                     LazyHStack(spacing: 14) {
                         ForEach(items) { item in
-                            ContinueReadingCard(item: item) { open(item) }
+                            ContinueReadingCard(item: item) { resume(item) }
                                 .frame(width: 460)
                         }
                     }
