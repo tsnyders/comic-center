@@ -86,3 +86,18 @@ private struct SectionView: View {
         .navigationTitle(section.title)
     }
 }
+
+/// Shown instead of the library when the database cannot be opened.
+struct DatabaseErrorView: View {
+    @Environment(AppModel.self) private var model
+    let message: String
+
+    var body: some View {
+        EmptyStateView(icon: .x, title: "Can’t open your library", message: message) {
+            Button("Try Again") { model.openDatabase() }
+                .buttonStyle(.glass)
+        }
+        .textSelection(.enabled)
+        .frame(minWidth: 820, minHeight: 540)
+    }
+}

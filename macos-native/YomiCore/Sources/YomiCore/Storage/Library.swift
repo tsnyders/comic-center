@@ -40,6 +40,11 @@ extension AppDatabase {
         }
     }
 
+    /// Titles in the library.
+    public func libraryCount() throws -> Int {
+        try writer.read { db in try MangaRecord.filter(Column("inLibrary") == true).fetchCount(db) }
+    }
+
     /// Unread chapters of a title.
     public func unreadCount(mangaID: Int64) throws -> Int {
         try writer.read { db in
