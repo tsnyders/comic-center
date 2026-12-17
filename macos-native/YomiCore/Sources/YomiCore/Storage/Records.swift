@@ -93,13 +93,15 @@ public struct ChapterRecord: Codable, Sendable, Hashable, FetchableRecord, Mutab
     public var readAt: Date?
     /// When the row was first fetched from the source; drives Updates.
     public var dateFetched: Date?
+    /// The source no longer lists this chapter (schema v2). Kept for its read state.
+    public var isRemoved: Bool
 
     public init(
         id: Int64? = nil, mangaID: Int64, sourceChapterID: String, title: String,
         number: Double? = nil, volume: Double? = nil, scanlator: String? = nil,
         language: String? = nil, uploadDate: Date? = nil, url: URL? = nil,
         isRead: Bool = false, lastPageRead: Int = 0, pageCount: Int = 0,
-        readAt: Date? = nil, dateFetched: Date? = nil
+        readAt: Date? = nil, dateFetched: Date? = nil, isRemoved: Bool = false
     ) {
         self.id = id
         self.mangaID = mangaID
@@ -116,6 +118,7 @@ public struct ChapterRecord: Codable, Sendable, Hashable, FetchableRecord, Mutab
         self.pageCount = pageCount
         self.readAt = readAt
         self.dateFetched = dateFetched
+        self.isRemoved = isRemoved
     }
 
     public init(mangaID: Int64, info: ChapterInfo, fetchedAt: Date = Date()) {

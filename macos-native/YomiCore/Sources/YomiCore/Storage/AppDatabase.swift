@@ -82,6 +82,13 @@ public final class AppDatabase: Sendable {
                 t.primaryKey(["sourceID", "key"])
             }
         }
+        migrator.registerMigration("v2") { db in
+            // A chapter the source no longer lists keeps its row and read state; it is flagged,
+            // left out of unread counts, and cleared if the source lists it again.
+            try db.alter(table: "chapter") { t in
+                t.add(column: "isRemoved", .boolean).notNull().defaults(to: false)
+            }
+        }
         return migrator
     }
 }

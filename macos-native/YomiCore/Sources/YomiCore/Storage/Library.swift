@@ -45,11 +45,11 @@ extension AppDatabase {
         try writer.read { db in try MangaRecord.filter(Column("inLibrary") == true).fetchCount(db) }
     }
 
-    /// Unread chapters of a title.
+    /// Unread chapters of a title, not counting chapters the source removed.
     public func unreadCount(mangaID: Int64) throws -> Int {
         try writer.read { db in
             try ChapterRecord
-                .filter(Column("mangaID") == mangaID && Column("isRead") == false)
+                .filter(Column("mangaID") == mangaID && Column("isRead") == false && Column("isRemoved") == false)
                 .fetchCount(db)
         }
     }

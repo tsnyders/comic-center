@@ -78,7 +78,8 @@ public struct AsuraScansSource: MangaSource {
                 .flatMap(URL.init(string:)),
             url: publicURL(pick(["public_url"]), slug: mangaID),
             author: pick(["author", "authors"]), artist: pick(["artist", "artists"]),
-            description: pick(["description", "synopsis", "summary"]),
+            // Asura writes descriptions in HTML.
+            description: pick(["description", "synopsis", "summary"]).map(HTMLText.plainText).flatMap { $0.isEmpty ? nil : $0 },
             genres: genres, status: MangaStatus(loose: JSON.string(series["status"] ?? series["publishing_status"])))
     }
 

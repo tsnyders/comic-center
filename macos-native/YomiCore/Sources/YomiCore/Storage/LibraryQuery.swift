@@ -104,12 +104,13 @@ extension AppDatabase {
     }
 
     /// Counts come from correlated subqueries on chapter(mangaID, …), the unique key's index,
-    /// so a large library costs one index range scan per title.
+    /// so a large library costs one index range scan per title. Chapters the source removed
+    /// are not counted.
     private static let itemColumns = """
         SELECT m.id, m.title, m.sourceID, m.coverURL, m.dateAdded, m.lastReadAt,
                m.lastChapterID, m.lastChapterNumber,
-               (SELECT COUNT(*) FROM chapter c WHERE c.mangaID = m.id) AS chapterCount,
-               (SELECT COUNT(*) FROM chapter c WHERE c.mangaID = m.id AND c.isRead = 0) AS unreadCount
+               (SELECT COUNT(*) FROM chapter c WHERE c.mangaID = m.id AND c.isRemoved = 0) AS chapterCount,
+               (SELECT COUNT(*) FROM chapter c WHERE c.mangaID = m.id AND c.isRead = 0 AND c.isRemoved = 0) AS unreadCount
         FROM manga m
         """
 
@@ -126,7 +127,7 @@ extension AppDatabase {
             arguments += ["%" + likeEscaped(search) + "%"]
         }
         if query.unreadOnly {
-            conditions.append("EXISTS (SELECT 1 FROM chapter c WHERE c.mangaID = m.id AND c.isRead = 0)")
+            conditions.append("EXISTS (SELECT 1 FROM chapter c WHERE c.mangaID = m.id AND c.isRead = 0 AND c.isRemoved = 0)")
         }
         let order = switch query.sort {
         case .title: "m.title COLLATE NOCASE, m.id"
