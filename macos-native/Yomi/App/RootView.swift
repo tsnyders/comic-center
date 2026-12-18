@@ -31,7 +31,7 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     /// The selected section, kept between launches.
     @AppStorage("selectedSection") private var section: AppSection = .library
-    /// The toolbar search: the Library filters its titles by it; Browse searches the selected source.
+    /// The toolbar search: Library, History and Updates filter by title; Browse searches the selected source.
     @State private var searchText = ""
     /// Browse's selected source, for the search prompt.
     @AppStorage("browseSource") private var browseSourceID = OnlineSources.defaultID
@@ -118,7 +118,7 @@ extension RootView {
     }
 }
 
-/// One section's content. Each is an empty state until its screen is built.
+/// One section's content.
 private struct SectionView: View {
     @Environment(AppModel.self) private var model
     @Binding var section: AppSection
@@ -154,9 +154,9 @@ private struct SectionView: View {
                     icon: .bell, title: "No new chapters",
                     message: "New chapters of titles in your library appear here.")
             case .history:
-                EmptyStateView(
-                    icon: .clock, title: "Nothing read yet",
-                    message: "Chapters you open are listed here, newest first.")
+                if let database = model.database {
+                    HistoryView(database: database, search: searchText, onOpen: open)
+                }
             case .browse:
                 if let database = model.database {
                     BrowseView(database: database, search: searchText, onOpen: open)
