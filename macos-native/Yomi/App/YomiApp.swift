@@ -22,6 +22,9 @@ struct YomiApp: App {
             CommandGroup(after: .importExport) {
                 ImportBackupCommand(model: model)
             }
+            CommandGroup(after: .newItem) {
+                UpdateLibraryCommand(model: model)
+            }
             ChapterCommands()
             ReaderCommands()
         }
@@ -54,5 +57,22 @@ private struct ImportBackupCommand: View {
         }
         .keyboardShortcut("i", modifiers: [.command, .shift])
         .disabled(!model.canImport)
+    }
+}
+
+/// File > Update Library (⌘⇧R): refreshes every library title and shows Updates.
+private struct UpdateLibraryCommand: View {
+    @Environment(\.openWindow) private var openWindow
+    @AppStorage("selectedSection") private var section: AppSection = .library
+    let model: AppModel
+
+    var body: some View {
+        Button("Update Library") {
+            openWindow(id: "main")
+            section = .updates
+            model.updateLibrary()
+        }
+        .keyboardShortcut("r", modifiers: [.command, .shift])
+        .disabled(model.database == nil || model.libraryCount == 0 || model.isUpdatingLibrary)
     }
 }

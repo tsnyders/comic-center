@@ -1,6 +1,9 @@
 import Foundation
 import Observation
+import os
 import YomiCore
+
+private let updatesLog = Logger(subsystem: "com.comiccenter.yomi.mac", category: "updates")
 
 /// App-wide state: the library database, opened once at launch.
 /// Views get it from the environment: `@Environment(AppModel.self)`.
@@ -17,7 +20,13 @@ final class AppModel {
     var isChoosingBackup = false
     var canImport: Bool { database != nil && !importFlow.isPresenting }
 
+    /// The running or last Update Library: progress, new chapters, skipped titles, failures.
+    private(set) var libraryUpdate: LibraryUpdateProgress?
+    private(set) var isUpdatingLibrary = false
+    private var libraryUpdateTask: Task<Void, Never>?
+
     init() {
+        YomiSettings.registerDefaults()
         openDatabase()
     }
 
@@ -39,6 +48,55 @@ final class AppModel {
 
     func refreshLibraryCount() {
         libraryCount = (try? database?.libraryCount()) ?? 0
+    }
+
+    // MARK: Update Library
+
+    /// Refreshes every library title from its source, three at a time (File > Update Library,
+    /// ⌘⇧R). Updates lists what it finds as it goes.
+    func updateLibrary() {
+        guard let database, !isUpdatingLibrary else { return }
+        isUpdatingLibrary = true
+        libraryUpdate = LibraryUpdateProgress()
+        updatesLog.info("Update Library started")
+        libraryUpdateTask = Task {
+            var last: LibraryUpdateProgress?
+            for await progress in database.updateLibrary(sources: OnlineSources.registry) {
+                libraryUpdate = progress
+                last = progress
+            }
+            isUpdatingLibrary = false
+            libraryUpdateTask = nil
+            guard let last, !Task.isCancelled else {
+                updatesLog.info("Update Library stopped")
+                return
+            }
+            YomiSettings.lastLibraryUpdate = Date()
+            updatesLog.info(
+                "Update Library finished: \(last.done, privacy: .public) titles, \(last.newChapters, privacy: .public) new chapters, \(last.skipped, privacy: .public) skipped, \(last.failures.count, privacy: .public) failed")
+            for failure in last.failures {
+                updatesLog.error("\(failure.title, privacy: .public): \(failure.message, privacy: .public)")
+            }
+        }
+    }
+
+    func stopLibraryUpdate() {
+        libraryUpdateTask?.cancel()
+    }
+
+    /// The launch check: runs Update Library when it is on in Settings, the last run is older
+    /// than the interval, and (if asked) the network is not metered.
+    func updateLibraryIfDue() async {
+        let defaults = UserDefaults.standard
+        guard defaults.bool(forKey: YomiSettings.autoUpdateKey), libraryCount > 0,
+              LibraryUpdateSchedule.isDue(
+                lastRun: YomiSettings.lastLibraryUpdate, everyHours: defaults.integer(forKey: YomiSettings.autoUpdateHoursKey))
+        else { return }
+        if defaults.bool(forKey: YomiSettings.skipMeteredKey), await NetworkCheck.isMetered() {
+            updatesLog.info("Automatic update skipped: metered network")
+            return
+        }
+        updateLibrary()
     }
 
     // MARK: Android backup import

@@ -72,6 +72,8 @@ struct RootView: View {
             searchText = ""
         }
         .frame(minWidth: 820, minHeight: 540)
+        // The automatic Update Library check, once per launch.
+        .task { await model.updateLibraryIfDue() }
         // Android backups are yomi_backup_*.json files.
         .fileImporter(isPresented: $model.isChoosingBackup, allowedContentTypes: [.json]) { result in
             model.backupChosen(result)
@@ -150,9 +152,9 @@ private struct SectionView: View {
                     LibraryView(database: database, search: searchText, onOpen: open)
                 }
             case .updates:
-                EmptyStateView(
-                    icon: .bell, title: "No new chapters",
-                    message: "New chapters of titles in your library appear here.")
+                if let database = model.database {
+                    UpdatesView(database: database, search: searchText, onOpen: open)
+                }
             case .history:
                 if let database = model.database {
                     HistoryView(database: database, search: searchText, onOpen: open)
