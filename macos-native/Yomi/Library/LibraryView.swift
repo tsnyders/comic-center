@@ -1,5 +1,8 @@
+import os
 import SwiftUI
 import YomiCore
+
+private let libraryLog = Logger(subsystem: "com.comiccenter.yomi.mac", category: "library")
 
 /// Grid of cover cards or a list; the toolbar switch is remembered.
 enum LibraryLayout: String {
@@ -31,6 +34,8 @@ struct LibraryView: View {
     @FocusState private var focusedID: Int64?
     /// The title waiting for the Remove confirmation.
     @State private var pendingRemoval: LibraryEntry?
+    /// A Mark All as Read or Remove that failed, shown in an alert.
+    @State private var actionError: String?
 
     private static let cardMinWidth: CGFloat = 128
     private static let gridSpacing: CGFloat = 18
@@ -52,6 +57,11 @@ struct LibraryView: View {
             Button("Remove", role: .destructive) { remove(item) }
         } message: { _ in
             Text("Its chapters and reading progress are kept.")
+        }
+        .alert("Something went wrong", isPresented: Binding(get: { actionError != nil }, set: { if !$0 { actionError = nil } })) {
+            Button("OK") {}
+        } message: {
+            Text(actionError ?? "")
         }
     }
 
@@ -152,17 +162,33 @@ struct LibraryView: View {
         openWindow(id: "reader", value: ReaderRoute(mangaID: item.id, chapterID: chapterID))
     }
 
-    /// The live observation redraws the card once the write lands; a failed write leaves it as it was.
+    /// The live observation redraws the card once the write lands; a failed write leaves it as
+    /// it was and says so.
     private func markAllRead(_ item: LibraryEntry) {
-        Task { try? await database.markAllRead(mangaID: item.id) }
+        Task {
+            do {
+                try await database.markAllRead(mangaID: item.id)
+            } catch {
+                report(error, "Couldn’t mark \(item.title) as read")
+            }
+        }
     }
 
     private func remove(_ item: LibraryEntry) {
         Task {
-            try? await database.removeFromLibrary(mangaID: item.id)
-            // The sidebar count, and the empty library state once the last title goes.
-            model.refreshLibraryCount()
+            do {
+                try await database.removeFromLibrary(mangaID: item.id)
+                // The sidebar count, and the empty library state once the last title goes.
+                model.refreshLibraryCount()
+            } catch {
+                report(error, "Couldn’t remove \(item.title) from your library")
+            }
         }
+    }
+
+    private func report(_ error: any Error, _ message: String) {
+        libraryLog.error("\(message, privacy: .public): \(error.localizedDescription, privacy: .public)")
+        actionError = "\(message). \(error.localizedDescription)"
     }
 
     /// Arrow keys: ← and → step one title, ↑ and ↓ a grid row (one row in the list).
