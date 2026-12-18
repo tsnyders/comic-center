@@ -115,7 +115,10 @@ extension AppDatabase {
                 _ = try CategoryRecord.findOrCreate(db, name: name)
             }
             for item in manga {
-                let merged = try item.merge(into: db, now: now)
+                let (entry, mapped) = item.mappingLegacySource()
+                // A mapped entry's chapter ids differ from the ones a refresh stores, so its
+                // chapters also match by number.
+                let merged = try entry.merge(into: db, now: now, matchingNumbers: mapped)
                 chapterCount += merged.chapters
                 readChapterCount += merged.read
             }
@@ -144,13 +147,15 @@ private struct BackupPayload: Decodable {
 }
 
 private struct BackupManga: Decodable {
-    let sourceKey: String
-    let sourceId, sourceMangaId, sourceUrl, title, coverUrl, author, artist, description: String?
-    let status, lastReadChapterId, lastReadAt, addedToLibrary: String?
+    var sourceKey: String
+    var sourceId, sourceMangaId, sourceUrl: String?
+    let title, coverUrl, author, artist, description: String?
+    var lastReadChapterId: String?
+    let status, lastReadAt, addedToLibrary: String?
     let genres, categories: [String]?
     let lastReadChapterNumber: Double?
     let lastReadPage: Int?
-    let chapters, readChapters: [BackupChapter]?
+    var chapters, readChapters: [BackupChapter]?
 
     /// Old backups list only `readChapters`, whose entries count as read.
     var allChapters: [BackupChapter] { chapters ?? readChapters ?? [] }
@@ -163,8 +168,32 @@ private struct BackupManga: Decodable {
         for chapter in allChapters { try chapter.validate() }
     }
 
+    /// The entry moved to its Mac source when it carries a legacy Tachiyomi id (`LegacySource`).
+    func mappingLegacySource() -> (entry: BackupManga, mapped: Bool) {
+        guard let legacy = sourceId,
+              let mapped = LegacySource.manga(sourceID: legacy, mangaID: sourceMangaId ?? "")
+        else { return (self, false) }
+        let rename = { (id: String) in LegacySource.chapterID(sourceID: legacy, chapterID: id) ?? id }
+        let renameAll = { (list: [BackupChapter]?) in
+            list?.map { chapter in
+                var chapter = chapter
+                chapter.sourceChapterId = rename(chapter.sourceChapterId)
+                return chapter
+            }
+        }
+        var entry = self
+        entry.sourceKey = mapped.sourceKey
+        entry.sourceId = mapped.sourceID
+        entry.sourceMangaId = mapped.mangaID
+        entry.sourceUrl = mapped.url?.absoluteString
+        entry.lastReadChapterId = lastReadChapterId.map(rename)
+        entry.chapters = renameAll(chapters)
+        entry.readChapters = renameAll(readChapters)
+        return (entry, true)
+    }
+
     /// Upserts the title and its chapters; returns the chapters merged and how many of them are read.
-    func merge(into db: Database, now: Date) throws -> (chapters: Int, read: Int) {
+    func merge(into db: Database, now: Date, matchingNumbers: Bool) throws -> (chapters: Int, read: Int) {
         var manga = try MangaRecord.filter(Column("sourceKey") == sourceKey).fetchOne(db)
             ?? {
                 var new = MangaRecord(sourceID: sourceId ?? "", sourceMangaID: sourceMangaId ?? "", title: "")
@@ -203,10 +232,12 @@ private struct BackupManga: Decodable {
         guard let mangaID = manga.id else { return (0, 0) }
 
         var read = 0
+        let incomingIDs = Set(allChapters.map(\.sourceChapterId))
         for item in allChapters {
             var chapter = try ChapterRecord
                 .filter(Column("mangaID") == mangaID && Column("sourceChapterID") == item.sourceChapterId)
                 .fetchOne(db)
+                ?? (matchingNumbers ? sameNumber(db, mangaID: mangaID, item: item, excluding: incomingIDs) : nil)
                 ?? ChapterRecord(
                     mangaID: mangaID, sourceChapterID: item.sourceChapterId, title: item.title ?? "",
                     number: item.number)
@@ -223,6 +254,9 @@ private struct BackupManga: Decodable {
             try chapter.save(db)
             if chapter.isRead { read += 1 }
             if manga.lastChapterID == item.sourceChapterId {
+                manga.lastChapterID = chapter.sourceChapterID
+            }
+            if manga.lastChapterID == chapter.sourceChapterID {
                 manga.lastPage = max(manga.lastPage, chapter.lastPageRead)
             }
         }
@@ -230,10 +264,22 @@ private struct BackupManga: Decodable {
         try manga.addToCategories(db, names: categories ?? [])
         return (allChapters.count, read)
     }
+
+    /// The one stored chapter with this number, unless the backup
+    /// lists that chapter under its own id.
+    private func sameNumber(
+        _ db: Database, mangaID: Int64, item: BackupChapter, excluding incoming: Set<String>
+    ) throws -> ChapterRecord? {
+        guard let number = item.number else { return nil }
+        let matches = try ChapterRecord
+            .filter(Column("mangaID") == mangaID && Column("number") == number).limit(2).fetchAll(db)
+        guard matches.count == 1, !incoming.contains(matches[0].sourceChapterID) else { return nil }
+        return matches[0]
+    }
 }
 
 private struct BackupChapter: Decodable {
-    let sourceChapterId: String
+    var sourceChapterId: String
     let title, scanlator, language, uploadDate, readAt: String?
     let number, volume: Double?
     let isRead: Bool?

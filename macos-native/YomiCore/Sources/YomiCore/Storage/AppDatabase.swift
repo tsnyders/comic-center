@@ -100,6 +100,10 @@ public final class AppDatabase: Sendable {
                 index: "chapter_on_dateFetched", on: "chapter", columns: ["dateFetched"],
                 condition: Column("dateFetched") != nil)
         }
+        migrator.registerMigration("v4") { db in
+            // Titles restored with old Tachiyomi source ids move to the Mac source for the same site.
+            try LegacySource.migrate(db)
+        }
         return migrator
     }
 }
