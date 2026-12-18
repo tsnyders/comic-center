@@ -91,3 +91,38 @@ private func temporaryDirectory() -> URL {
     await gate.release()
     #expect(await gate.activeCount == 0)
 }
+
+@Test func coverStoreTrimsLeastRecentlyUsedFirst() async throws {
+    let directory = temporaryDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let store = CoverStore(directory: directory, maxDiskBytes: 250) { _ in Data(repeating: 7, count: 100) }
+    let urls = ["a", "b", "c"].map { URL(string: "https://example.org/\($0).jpg")! }
+    for (i, url) in urls.enumerated() {
+        _ = try await store.data(for: URLRequest(url: url))
+        // a is oldest, then b, then c.
+        let file = directory.appending(path: Covers.cacheKey(for: url)).path
+        try FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: Double(i) * 1000)], ofItemAtPath: file)
+    }
+    #expect(store.diskUsage() == 300)
+
+    // Reading a counts as a use: b becomes the least recently used.
+    _ = try await store.data(for: URLRequest(url: urls[0]))
+    try store.trim()
+    #expect(store.diskUsage() == 200)
+    let left = Set(try FileManager.default.contentsOfDirectory(atPath: directory.path))
+    #expect(left == [Covers.cacheKey(for: urls[0]), Covers.cacheKey(for: urls[2])])
+
+    // Clear Cache uses the same trim.
+    try store.removeAll()
+    #expect(store.diskUsage() == 0)
+}
+
+@Test func coverStoreTrimsItselfAfterEnoughDownloads() async throws {
+    let directory = temporaryDirectory()
+    defer { try? FileManager.default.removeItem(at: directory) }
+    let store = CoverStore(directory: directory, maxDiskBytes: 10 * 10) { _ in Data(repeating: 1, count: 10) }
+    for n in 0..<CoverStore.trimInterval {
+        _ = try await store.data(for: URLRequest(url: URL(string: "https://example.org/\(n).jpg")!))
+    }
+    #expect(store.diskUsage() <= 100)
+}

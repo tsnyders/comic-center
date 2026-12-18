@@ -1,4 +1,5 @@
 import Foundation
+import Synchronization
 #if canImport(FoundationNetworking)
 import FoundationNetworking
 #endif
@@ -42,18 +43,31 @@ public enum Covers {
 }
 
 /// Cover bytes: from the disk cache, else downloaded (a few at a time) and stored.
-/// Decoding and the memory cache belong to the app.
+/// The disk cache is capped: a file's modification date is its last use, and the least
+/// recently used files go first. Decoding and the memory cache belong to the app.
 public final class CoverStore: Sendable {
     public typealias Fetch = @Sendable (URLRequest) async throws -> Data
 
     /// Caches/Yomi/covers in the app.
     public let directory: URL
+    /// The disk cache's cap in bytes; `trim()` brings it back under.
+    public let maxDiskBytes: Int
     private let gate: DownloadGate
     private let fetch: Fetch
+    /// Downloads since the last trim; the cache is trimmed every `trimInterval` downloads.
+    private let writesSinceTrim = Mutex(0)
+    static let trimInterval = 25
 
-    public convenience init(directory: URL, maxConcurrentDownloads: Int = 6, session: URLSession = .shared) {
+    /// 200 MB: a few thousand covers.
+    public static let defaultMaxDiskBytes = 200 * 1024 * 1024
+
+    public convenience init(
+        directory: URL, maxConcurrentDownloads: Int = 6, maxDiskBytes: Int = defaultMaxDiskBytes,
+        session: URLSession = .shared
+    ) {
         self.init(
-            directory: directory, maxConcurrentDownloads: maxConcurrentDownloads, fetch: Self.fetch(with: session))
+            directory: directory, maxConcurrentDownloads: maxConcurrentDownloads, maxDiskBytes: maxDiskBytes,
+            fetch: Self.fetch(with: session))
     }
 
     /// Downloads with `session`; a non-2xx answer throws `HTTPStatusError`.
@@ -68,8 +82,12 @@ public final class CoverStore: Sendable {
         }
     }
 
-    public init(directory: URL, maxConcurrentDownloads: Int = 6, fetch: @escaping Fetch) {
+    public init(
+        directory: URL, maxConcurrentDownloads: Int = 6, maxDiskBytes: Int = defaultMaxDiskBytes,
+        fetch: @escaping Fetch
+    ) {
         self.directory = directory
+        self.maxDiskBytes = max(maxDiskBytes, 0)
         self.gate = DownloadGate(limit: maxConcurrentDownloads)
         self.fetch = fetch
         try? FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -80,7 +98,11 @@ public final class CoverStore: Sendable {
     public func data(for request: URLRequest) async throws -> Data {
         guard let url = request.url else { throw URLError(.badURL) }
         let file = directory.appending(path: Covers.cacheKey(for: url), directoryHint: .notDirectory)
-        if let cached = try? Data(contentsOf: file), !cached.isEmpty { return cached }
+        if let cached = try? Data(contentsOf: file), !cached.isEmpty {
+            // A hit counts as a use, so a cover on screen is not trimmed first.
+            try? FileManager.default.setAttributes([.modificationDate: Date()], ofItemAtPath: file.path)
+            return cached
+        }
 
         try await gate.acquire()
         let data: Data
@@ -93,13 +115,48 @@ public final class CoverStore: Sendable {
         await gate.release()
         guard !data.isEmpty else { throw URLError(.zeroByteResource) }
         try? data.write(to: file, options: .atomic)
+        let due = writesSinceTrim.withLock { count in
+            count += 1
+            guard count >= Self.trimInterval else { return false }
+            count = 0
+            return true
+        }
+        if due { try? trim() }
         return data
     }
 
-    /// Deletes every cached cover file.
+    /// Bytes the cached covers take on disk.
+    public func diskUsage() -> Int {
+        cachedFiles().reduce(0) { $0 + $1.size }
+    }
+
+    /// Deletes the least recently used covers until the cache fits `maxDiskBytes`.
+    public func trim() throws {
+        try trim(toBytes: maxDiskBytes)
+    }
+
+    /// Deletes the least recently used covers until the cache takes at most `limit` bytes.
+    public func trim(toBytes limit: Int) throws {
+        let files = cachedFiles().sorted { $0.used < $1.used }
+        var total = files.reduce(0) { $0 + $1.size }
+        for file in files where total > limit {
+            try FileManager.default.removeItem(at: file.url)
+            total -= file.size
+        }
+    }
+
+    /// Deletes every cached cover file (Settings > Clear Cache).
     public func removeAll() throws {
-        let files = try FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: nil)
-        for file in files { try FileManager.default.removeItem(at: file) }
+        try trim(toBytes: 0)
+    }
+
+    private func cachedFiles() -> [(url: URL, size: Int, used: Date)] {
+        let keys: [URLResourceKey] = [.fileSizeKey, .contentModificationDateKey, .isRegularFileKey]
+        let urls = (try? FileManager.default.contentsOfDirectory(at: directory, includingPropertiesForKeys: keys)) ?? []
+        return urls.compactMap { url in
+            guard let values = try? url.resourceValues(forKeys: Set(keys)), values.isRegularFile == true else { return nil }
+            return (url, values.fileSize ?? 0, values.contentModificationDate ?? .distantPast)
+        }
     }
 }
 
