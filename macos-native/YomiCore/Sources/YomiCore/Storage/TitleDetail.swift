@@ -122,7 +122,13 @@ extension MangaRecord {
 
     /// The direction the reader uses.
     public var effectiveReadingMode: ReadingMode {
-        readingMode ?? defaultReadingMode
+        effectiveReadingMode(preferred: nil)
+    }
+
+    /// The direction the reader uses when the person picked a default for all
+    /// titles: a title's own choice wins, then that default, then the source's.
+    public func effectiveReadingMode(preferred: ReadingMode?) -> ReadingMode {
+        readingMode ?? preferred ?? defaultReadingMode
     }
 }
 

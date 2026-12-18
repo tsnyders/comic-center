@@ -93,6 +93,13 @@ public final class AppDatabase: Sendable {
                 t.add(column: "readingMode", .text)
             }
         }
+        migrator.registerMigration("v3") { db in
+            // Updates lists chapters by when a refresh first saw them. Chapters from a backup
+            // have no date and stay out of the index.
+            try db.create(
+                index: "chapter_on_dateFetched", on: "chapter", columns: ["dateFetched"],
+                condition: Column("dateFetched") != nil)
+        }
         return migrator
     }
 }
