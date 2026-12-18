@@ -31,6 +31,7 @@ struct BrowseSourceLook {
         case "asurascans_en": Self(colors: [Color(rgb: 0xFF6A3D), Color(rgb: 0xC0264E)], caption: "Manhwa · English")
         case "all_manga_en": Self(colors: [Color(rgb: 0x60A5FA), Color(rgb: 0x1D4ED8)], caption: "Manga · English")
         case "mangataro_en": Self(colors: [Color(rgb: 0xFBBF24), Color(rgb: 0xC2410C)], caption: "Manga · Genres")
+        case "thunderscans_en": Self(colors: [Color(rgb: 0x38BDF8), Color(rgb: 0x1D4ED8)], caption: "Manhua · Genres")
         case "mangapill_en": Self(colors: [Color(rgb: 0x4ADE80), Color(rgb: 0x15803D)], caption: "Manga · Genres")
         case "demonicscans_en": Self(colors: [Color(rgb: 0xA78BFA), Color(rgb: 0x5B21B6)], caption: "Manhwa · English")
         default: Self(colors: [Color(rgb: 0xF472B6), Color(rgb: 0x9D174D)], caption: "Source")
