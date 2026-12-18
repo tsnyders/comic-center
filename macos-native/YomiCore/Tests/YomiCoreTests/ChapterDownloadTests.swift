@@ -93,7 +93,7 @@ private final class Harness: Sendable {
         let (manga, chapters) = try db.writer.write { db in
             var manga = MangaRecord(sourceID: "pages_en", sourceMangaID: "title-1", title: "Title")
             try manga.insert(db)
-            let chapters = try chapterIDs.enumerated().map { index, id in
+            let chapters = try zip(chapterIDs.indices, chapterIDs).map { index, id in
                 var chapter = ChapterRecord(mangaID: manga.id!, sourceChapterID: id, title: id, number: Double(index + 1))
                 try chapter.insert(db)
                 return chapter
