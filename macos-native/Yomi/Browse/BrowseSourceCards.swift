@@ -1,13 +1,14 @@
 import SwiftUI
 import YomiCore
 
-/// The sources as gradient cards in one row (.y-source-card); clicking one selects it.
+/// The sources as gradient cards (.y-source-card) that wrap onto more rows as sources are
+/// added; clicking one selects it.
 struct BrowseSourceCards: View {
     let selectedID: String
     let select: (String) -> Void
 
     var body: some View {
-        HStack(spacing: 14) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: 14)], spacing: 14) {
             ForEach(OnlineSources.registry.all, id: \.id) { source in
                 Button { select(source.id) } label: {
                     BrowseSourceCard(name: source.name, look: .of(source.id), isSelected: source.id == selectedID)
@@ -29,6 +30,7 @@ struct BrowseSourceLook {
         case "mangadex_en_v5": Self(colors: [Color(rgb: 0x2DD4BF), Color(rgb: 0x0E7490)], caption: "Multi-language · Genres")
         case "asurascans_en": Self(colors: [Color(rgb: 0xFF6A3D), Color(rgb: 0xC0264E)], caption: "Manhwa · English")
         case "all_manga_en": Self(colors: [Color(rgb: 0x60A5FA), Color(rgb: 0x1D4ED8)], caption: "Manga · English")
+        case "demonicscans_en": Self(colors: [Color(rgb: 0xA78BFA), Color(rgb: 0x5B21B6)], caption: "Manhwa · English")
         default: Self(colors: [Color(rgb: 0xF472B6), Color(rgb: 0x9D174D)], caption: "Source")
         }
     }

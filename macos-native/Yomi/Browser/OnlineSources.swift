@@ -1,7 +1,7 @@
 import YomiCore
 
 /// The sources the reader and Browse load from. They share one in-app browser: AllManga lists
-/// its pages only inside a web page, and a Cloudflare check on AllManga or Asura Scans is
+/// its pages only inside a web page, and a Cloudflare check on any of them is
 /// passed there once (in a panel if it does not clear by itself), then its cookie is reused.
 @MainActor
 enum OnlineSources {
@@ -17,6 +17,7 @@ enum OnlineSources {
             MangaDexSource(database: database),
             AllMangaSource(browser: browser, clearance: clearance),
             AsuraScansSource(clearance: clearance),
+            DemonicScansSource(clearance: clearance),
         ])
     }()
 }
