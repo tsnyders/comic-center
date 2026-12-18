@@ -41,16 +41,29 @@ enum ChapterDownloadEngine {
         }
     }
 
-    /// TEMPORARY (downloads step 1): the chapter list's Download Chapter item. Step 2's title
-    /// screen controls replace it.
-    static func enqueue(_ chapterIDs: [Int64]) {
-        guard let queue else { return }
+    /// What the title screen's download controls do to chapters.
+    enum Action: String {
+        case download, pause, resume, retry
+        /// Cancel a download or delete a finished one: the row and every file.
+        case delete
+    }
+
+    static func perform(_ action: Action, _ chapterIDs: [Int64]) {
+        guard let queue, !chapterIDs.isEmpty else { return }
         Task {
             do {
-                let count = try await queue.enqueue(chapterIDs)
-                downloadsLog.info("Queued \(count) of \(chapterIDs.count) chapters")
+                switch action {
+                case .download:
+                    let count = try await queue.enqueue(chapterIDs)
+                    downloadsLog.info("Queued \(count) of \(chapterIDs.count) chapters")
+                case .pause: try await queue.pause(chapterIDs)
+                case .resume: try await queue.resume(chapterIDs)
+                case .retry: try await queue.retry(chapterIDs)
+                case .delete: try await queue.delete(chapterIDs)
+                }
             } catch {
-                downloadsLog.error("Queueing chapters failed: \(String(describing: error), privacy: .public)")
+                downloadsLog.error(
+                    "\(action.rawValue, privacy: .public) of \(chapterIDs.count) chapters failed: \(String(describing: error), privacy: .public)")
             }
         }
     }

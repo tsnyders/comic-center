@@ -45,6 +45,7 @@ private struct TitleDetailScreen: View {
             .navigationTitle(detail.page?.manga.title ?? routeTitle)
             .toolbar { toolbar }
             .task { await detail.observe() }
+            .task { await detail.observeDownloads() }
     }
 
     @ViewBuilder

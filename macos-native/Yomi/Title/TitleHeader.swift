@@ -99,7 +99,7 @@ private struct TitleInfoPanel: View {
     }
 }
 
-/// Continue or Start, Download (not yet) and the library control.
+/// Continue or Start, the Download menu, the library control, and the download progress.
 private struct TitleActionRow: View {
     let page: TitleDetailPage
     let detail: TitleDetailModel
@@ -122,16 +122,81 @@ private struct TitleActionRow: View {
             .tint(YomiTheme.Palette.signal.color)
             .disabled(page.resume == nil)
 
-            // Downloads arrive in a later step.
-            Button {} label: {
-                Label("Download", image: YomiIcon.download.rawValue)
-            }
-            .buttonStyle(.glass)
-            .disabled(true)
-            .help("Coming soon")
-
+            DownloadMenu(page: page, detail: detail)
             LibraryControl(page: page, detail: detail)
+            if let summary = detail.downloadSummary {
+                DownloadSummaryCapsule(summary: summary)
+            }
         }
+    }
+}
+
+/// Queues the next unread chapters, all unread or all chapters; deletes this title's downloads.
+private struct DownloadMenu: View {
+    let page: TitleDetailPage
+    let detail: TitleDetailModel
+    @State private var confirmsDeletion = false
+
+    var body: some View {
+        let unread = page.chaptersToDownload(limit: nil, downloads: detail.downloads).count
+        let all = page.chaptersToDownload(limit: nil, unreadOnly: false, downloads: detail.downloads).count
+        Menu {
+            Button("Next 5 Unread") { detail.download(next: 5) }
+                .disabled(unread == 0)
+            Button("Next 10 Unread") { detail.download(next: 10) }
+                .disabled(unread == 0)
+            Button(unread > 0 ? "All Unread (\(unread))" : "All Unread") { detail.download(next: nil) }
+                .disabled(unread == 0)
+            Button(all > 0 ? "All Chapters (\(all))" : "All Chapters") { detail.download(next: nil, unreadOnly: false) }
+                .disabled(all == 0)
+            Divider()
+            Button("Delete All Downloads…", role: .destructive) { confirmsDeletion = true }
+                .disabled(detail.downloads.isEmpty)
+        } label: {
+            Label("Download", image: YomiIcon.download.rawValue)
+        }
+        .menuStyle(.button)
+        .buttonStyle(.glass)
+        .fixedSize()
+        .help("Download Chapters")
+        .confirmationDialog("Delete every download of \(page.manga.title)?", isPresented: $confirmsDeletion) {
+            Button("Delete Downloads", role: .destructive) { detail.deleteAllDownloads() }
+        } message: {
+            Text("Queued downloads stop and the downloaded pages are removed from this Mac. Reading progress is kept.")
+        }
+    }
+}
+
+/// "Downloading 2 of 5 · 37%" over a bar, in a glass capsule.
+private struct DownloadSummaryCapsule: View {
+    let summary: TitleDownloadSummary
+
+    private var text: String {
+        let percent = summary.fraction.formatted(.percent.precision(.fractionLength(0)))
+        if summary.isDownloading { return "Downloading \(summary.current) of \(summary.total) · \(percent)" }
+        let waiting = summary.total - summary.finished
+        return waiting == 1 ? "1 chapter queued" : "\(waiting) chapters queued"
+    }
+
+    var body: some View {
+        HStack(spacing: 8) {
+            Text(text)
+                .yomiText(YomiTheme.caption)
+                .foregroundStyle(YomiTheme.Palette.text1.color)
+                .monospacedDigit()
+                .lineLimit(1)
+            ProgressView(value: summary.fraction)
+                .progressViewStyle(.linear)
+                .tint(YomiTheme.Palette.signal.color)
+                .frame(width: 64)
+                .animation(.linear(duration: 0.2), value: summary.fraction)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 6)
+        .glassEffect(.regular, in: Capsule())
+        .fixedSize()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(text)
     }
 }
 

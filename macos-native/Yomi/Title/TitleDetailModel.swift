@@ -17,6 +17,10 @@ final class TitleDetailModel {
     private(set) var isRefreshing = false
     /// Why the last refresh failed; shown in a banner with Retry.
     private(set) var refreshError: String?
+    /// This title's downloads by chapter id, kept live (page progress included).
+    private(set) var downloads: [Int64: ChapterDownloadRecord] = [:]
+    /// "Downloading 2 of 5 · 37%"; nil while nothing of this title is queued or downloading.
+    private(set) var downloadSummary: TitleDownloadSummary?
     private var didAutoRefresh = false
     private static let log = Logger(subsystem: "com.comiccenter.yomi.mac", category: "title")
 
@@ -51,6 +55,20 @@ final class TitleDetailModel {
         } catch {
             // A read error leaves the last page in place.
             Self.log.error("Title \(self.mangaID) observation failed: \(String(describing: error), privacy: .public)")
+        }
+    }
+
+    /// Follows this title's downloads only, so other titles' progress does not redraw the list.
+    func observeDownloads() async {
+        do {
+            for try await rows in database.chapterDownloads(mangaID: mangaID) {
+                downloads = Dictionary(uniqueKeysWithValues: rows.map { ($0.chapterID, $0) })
+                downloadSummary = TitleDownloadSummary(downloads: rows)
+            }
+        } catch is CancellationError {
+            // The screen went away.
+        } catch {
+            Self.log.error("Title \(self.mangaID) downloads observation failed: \(String(describing: error), privacy: .public)")
         }
     }
 
@@ -107,6 +125,25 @@ final class TitleDetailModel {
         guard let id = chapter(key)?.id else { return }
         let database = database
         Task { try? await database.markPreviousRead(chapterID: id) }
+    }
+
+    /// The chapter ids behind list keys.
+    func chapterIDs(_ keys: Set<String>) -> [Int64] {
+        page?.chapters.filter { keys.contains($0.sourceChapterID) }.compactMap(\.id) ?? []
+    }
+
+    // MARK: Downloads
+
+    /// The Download menu: the next `limit` unread chapters (nil: all unread), or every chapter.
+    func download(next limit: Int?, unreadOnly: Bool = true) {
+        guard let page else { return }
+        let chapters = page.chaptersToDownload(limit: limit, unreadOnly: unreadOnly, downloads: downloads)
+        ChapterDownloadEngine.perform(.download, chapters.compactMap(\.id))
+    }
+
+    /// Cancels and deletes every download of this title.
+    func deleteAllDownloads() {
+        ChapterDownloadEngine.perform(.delete, Array(downloads.keys))
     }
 
     func chapter(_ key: String) -> ChapterRecord? {
