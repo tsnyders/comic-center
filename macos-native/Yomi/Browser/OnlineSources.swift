@@ -19,6 +19,7 @@ enum OnlineSources {
             AsuraScansSource(clearance: clearance),
             DemonicScansSource(clearance: clearance),
             MangaTaroSource(clearance: clearance),
+            MangaPillSource(clearance: clearance),
         ])
     }()
 }
