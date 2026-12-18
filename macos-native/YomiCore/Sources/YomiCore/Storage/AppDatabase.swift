@@ -104,6 +104,23 @@ public final class AppDatabase: Sendable {
             // Titles restored with old Tachiyomi source ids move to the Mac source for the same site.
             try LegacySource.migrate(db)
         }
+        migrator.registerMigration("v5") { db in
+            // Chapter downloads: the queue, and once `done`, the record that the pages are on disk.
+            // Removing a title from the library leaves its downloads (deleting them is step 4).
+            try db.create(table: "chapter_download") { t in
+                t.primaryKey("chapterID", .integer).references("chapter", onDelete: .cascade)
+                t.column("state", .text).notNull().defaults(to: "queued")
+                t.column("pagesDone", .integer).notNull().defaults(to: 0)
+                t.column("pagesTotal", .integer).notNull().defaults(to: 0)
+                t.column("bytes", .integer).notNull().defaults(to: 0)
+                t.column("error", .text)
+                t.column("queuedAt", .datetime).notNull()
+                // The place in line; `order` is an SQL keyword.
+                t.column("position", .integer).notNull()
+            }
+            try db.create(
+                index: "chapter_download_on_state_position", on: "chapter_download", columns: ["state", "position"])
+        }
         return migrator
     }
 }

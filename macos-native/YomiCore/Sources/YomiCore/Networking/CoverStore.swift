@@ -32,8 +32,13 @@ public enum Covers {
 
     /// A stable file name for a cover URL (64-bit FNV-1a of the URL, in hex).
     public static func cacheKey(for url: URL) -> String {
+        fnv1aHex(url.absoluteString)
+    }
+
+    /// 64-bit FNV-1a of `text`, as 16 hex digits.
+    static func fnv1aHex(_ text: String) -> String {
         var hash: UInt64 = 0xcbf2_9ce4_8422_2325
-        for byte in url.absoluteString.utf8 {
+        for byte in text.utf8 {
             hash ^= UInt64(byte)
             hash &*= 0x0000_0100_0000_01b3
         }
