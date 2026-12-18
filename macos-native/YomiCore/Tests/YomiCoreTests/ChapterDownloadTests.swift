@@ -106,10 +106,10 @@ private final class Harness: Sendable {
 
     deinit { try? FileManager.default.removeItem(at: files.root) }
 
-    func queue(maxConcurrentChapters: Int = 1) -> DownloadQueue {
+    func queue(maxConcurrentChapters: Int = 1, progressInterval: TimeInterval = 0) -> DownloadQueue {
         DownloadQueue(
             database: db, files: files, sources: SourceRegistry([source]), fetch: server.fetch,
-            maxConcurrentChapters: maxConcurrentChapters, pagesPerChapter: 3,
+            maxConcurrentChapters: maxConcurrentChapters, pagesPerChapter: 3, progressInterval: progressInterval,
             onChange: { [self] id, row in self.changes.withLock { $0.append((id, row?.state)) } })
     }
 
@@ -349,4 +349,110 @@ private final class Harness: Sendable {
     // A chapter that was never downloaded.
     _ = try await h.files.readerPages(manga: h.manga, chapter: h.chapters[1], remote: remote)
     #expect(remoteCalls.withLock { $0 } == 2)
+}
+
+// MARK: Title screen (downloads step 2)
+
+@Test func progressThrottleSendsAtMostOneUpdatePerInterval() {
+    var throttle = ProgressThrottle(interval: 0.25)
+    let start = Date(timeIntervalSince1970: 1000)
+    // (seconds after start, is the last page) → sent?
+    let sent = [(0.0, false), (0.1, false), (0.24, false), (0.25, false), (0.3, false), (0.31, true)].map {
+        throttle.shouldPublish(at: start.addingTimeInterval($0.0), isFinal: $0.1)
+    }
+    // The last page always goes out.
+    #expect(sent == [true, false, false, true, false, true])
+
+    // Twenty pages in one second: about four updates plus the final one.
+    var burst = ProgressThrottle(interval: 0.25)
+    let burstSent = (1...20).filter { page in
+        burst.shouldPublish(at: start.addingTimeInterval(Double(page) * 0.05), isFinal: page == 20)
+    }
+    #expect(burstSent == [1, 6, 11, 16, 20])
+}
+
+@Test func throttledQueueSkipsInBetweenCountsButFinishesWithEveryPage() async throws {
+    let h = try Harness()
+    let queue = h.queue(progressInterval: 3600)
+    try await queue.start()
+    h.server.hold("/c1/5")
+    try await queue.enqueue([h.id(0)])
+    try await h.wait("four pages on disk") { h.files.storedPages(in: h.folder(0)).count == 4 }
+    // Only the first count (0 of 5) was written; the next would come an hour later.
+    #expect(try h.row(0)?.pagesDone == 0 && h.row(0)?.pagesTotal == 5)
+    h.server.release("/c1/5")
+    try await h.waitFor(0, .done)
+    #expect(try h.row(0)?.pagesDone == 5)
+}
+
+private func row(_ id: Int64, _ state: ChapterDownloadRecord.State, position: Int64, done: Int = 0, total: Int = 0)
+    -> ChapterDownloadRecord
+{
+    ChapterDownloadRecord(
+        chapterID: id, state: state, pagesDone: done, pagesTotal: total, queuedAt: Date(), position: position)
+}
+
+@Test func titleSummaryCountsTheBatchAndItsProgress() throws {
+    #expect(TitleDownloadSummary(downloads: []) == nil)
+    // Done long ago, paused and failed rows alone are not a batch.
+    #expect(TitleDownloadSummary(downloads: [row(1, .done, position: 1), row(2, .paused, position: 2), row(3, .failed, position: 3)]) == nil)
+
+    let summary = try #require(TitleDownloadSummary(downloads: [
+        row(1, .done, position: 1),  // before the batch
+        row(2, .downloading, position: 4, done: 3, total: 4),
+        row(3, .done, position: 5),
+        row(4, .queued, position: 6),
+        row(5, .paused, position: 7),  // not in line
+        row(6, .queued, position: 8),
+        row(7, .queued, position: 9),
+    ]))
+    #expect(summary.total == 5)
+    #expect(summary.finished == 1)
+    #expect(summary.current == 2)
+    #expect(summary.isDownloading)
+    // (1 finished + 0.75 of one) / 5
+    #expect(abs(summary.fraction - 0.35) < 0.0001)
+
+    let waiting = try #require(TitleDownloadSummary(downloads: [row(1, .queued, position: 3), row(2, .queued, position: 4)]))
+    #expect(!waiting.isDownloading && waiting.current == 1 && waiting.total == 2 && waiting.fraction == 0)
+}
+
+@Test func downloadMenuPicksTheNextUnreadChaptersNotYetDownloaded() {
+    let chapters = (1...8).map { n in
+        ChapterRecord(
+            id: Int64(n), mangaID: 1, sourceChapterID: "c\(n)", title: "\(n)", number: Double(n),
+            isRead: n <= 2, isRemoved: n == 4)
+    }
+    let page = TitleDetailPage(manga: MangaRecord(sourceID: "s", sourceMangaID: "m", title: "T"), chapters: chapters)
+    let downloads: [Int64: ChapterDownloadRecord] = [
+        3: row(3, .done, position: 1),
+        5: row(5, .queued, position: 2),
+        6: row(6, .failed, position: 3),
+        7: row(7, .paused, position: 4),
+    ]
+    // Read 1-2, done 3, removed 4, queued 5 are skipped; failed and paused go back in line.
+    #expect(page.chaptersToDownload(limit: 2, downloads: downloads).compactMap(\.id) == [6, 7])
+    #expect(page.chaptersToDownload(limit: 5, downloads: downloads).compactMap(\.id) == [6, 7, 8])
+    #expect(page.chaptersToDownload(limit: nil, downloads: downloads).compactMap(\.id) == [6, 7, 8])
+    #expect(page.chaptersToDownload(limit: nil, unreadOnly: false, downloads: downloads).compactMap(\.id) == [1, 2, 6, 7, 8])
+    #expect(page.chaptersToDownload(limit: 5, downloads: [:]).compactMap(\.id) == [3, 5, 6, 7, 8])
+}
+
+@Test func titleObservationSeesOnlyThatTitlesDownloads() async throws {
+    let h = try Harness()
+    let other = try await h.db.writer.write { db -> ChapterRecord in
+        var manga = MangaRecord(sourceID: "pages_en", sourceMangaID: "title-2", title: "Other")
+        try manga.insert(db)
+        var chapter = ChapterRecord(mangaID: manga.id!, sourceChapterID: "x1", title: "x1", number: 1)
+        try chapter.insert(db)
+        return chapter
+    }
+    try await h.db.writer.write { db in
+        try row(h.id(1), .queued, position: 2).insert(db)
+        try row(other.id!, .queued, position: 1).insert(db)
+        try row(h.id(0), .done, position: 3).insert(db)
+    }
+    var values = h.db.chapterDownloads(mangaID: h.manga.id!).makeAsyncIterator()
+    let first = try await values.next()
+    #expect(first?.map(\.chapterID) == [h.id(1), h.id(0)])
 }

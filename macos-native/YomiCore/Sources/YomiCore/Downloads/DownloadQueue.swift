@@ -37,6 +37,8 @@ public actor DownloadQueue {
     let sources: SourceRegistry
     let fetch: Fetch
     let pagesPerChapter: Int
+    /// Shortest time between two page-count writes of a running chapter.
+    let progressInterval: TimeInterval
     public private(set) var maxConcurrentChapters: Int
     private let onChange: StateChange
     private var running: [Int64: Task<Void, Never>] = [:]
@@ -44,7 +46,8 @@ public actor DownloadQueue {
 
     public init(
         database: AppDatabase, files: ChapterDownloadFiles, sources: SourceRegistry, fetch: @escaping Fetch,
-        maxConcurrentChapters: Int = 1, pagesPerChapter: Int = 3, onChange: @escaping StateChange = { _, _ in }
+        maxConcurrentChapters: Int = 1, pagesPerChapter: Int = 3, progressInterval: TimeInterval = 0.25,
+        onChange: @escaping StateChange = { _, _ in }
     ) {
         self.database = database
         self.files = files
@@ -52,6 +55,7 @@ public actor DownloadQueue {
         self.fetch = fetch
         self.maxConcurrentChapters = max(maxConcurrentChapters, 1)
         self.pagesPerChapter = max(pagesPerChapter, 1)
+        self.progressInterval = progressInterval
         self.onChange = onChange
     }
 
@@ -250,6 +254,8 @@ public actor DownloadQueue {
 
         let missing = urls.indices.filter { stored[$0] == nil }
         let fetch = fetch
+        var throttle = ProgressThrottle(interval: progressInterval)
+        _ = throttle.shouldPublish(at: Date())
         try await withThrowingTaskGroup(of: Int64.self) { group in
             var pending = missing.makeIterator()
             func add(_ index: Int) {
@@ -263,7 +269,10 @@ public actor DownloadQueue {
             while let size = try await group.next() {
                 done += 1
                 bytes += size
-                try await update(id) { [done, bytes] in $0.pagesDone = done; $0.bytes = bytes }
+                // Each page finished, at most about four writes a second.
+                if throttle.shouldPublish(at: Date(), isFinal: done == urls.count) {
+                    try await update(id) { [done, bytes] in $0.pagesDone = done; $0.bytes = bytes }
+                }
                 if let index = pending.next() { add(index) }
             }
         }
