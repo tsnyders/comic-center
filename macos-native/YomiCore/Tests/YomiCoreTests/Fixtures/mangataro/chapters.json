@@ -1,0 +1,48 @@
+{
+ "success": true,
+ "chapters": [
+  {
+   "id": "156658",
+   "chapter": "65",
+   "title": "Omission",
+   "date": "2 years ago",
+   "chapter_type": "media",
+   "group_id": null,
+   "language": "en",
+   "group_name": null,
+   "group_avatar": null,
+   "likes": "1",
+   "url": "https://mangataro.org/read/blame/ch65-156658"
+  },
+  {
+   "id": "156649",
+   "chapter": "64",
+   "title": "Vol.6 LOG.64: Recovered Personality",
+   "date": "2 years ago",
+   "chapter_type": "media",
+   "group_id": null,
+   "language": "en",
+   "group_name": null,
+   "group_avatar": null,
+   "likes": "0",
+   "url": "https://mangataro.org/read/blame/ch64-156649"
+  },
+  {
+   "id": "156253",
+   "chapter": "1",
+   "title": "Vol.1 LOG.1: Net Terminal Gene",
+   "date": "2 years ago",
+   "chapter_type": "media",
+   "group_id": null,
+   "language": "en",
+   "group_name": null,
+   "group_avatar": null,
+   "likes": "2",
+   "url": "https://mangataro.org/read/blame/ch1-156253"
+  }
+ ],
+ "total": 3,
+ "offset": 0,
+ "limit": 500,
+ "has_more": false
+}

@@ -11,7 +11,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/groue/GRDB.swift.git", from: "7.12.1"),
-        // AES-CBC and PBKDF2 for passphrase backups; CryptoKit has neither.
+        // AES-CBC and PBKDF2 for passphrase backups (CryptoKit has neither); MD5 for MangaTaro.
         .package(url: "https://github.com/apple/swift-crypto.git", from: "5.3.0"),
         // HTML parsing for the scraped sources; pure Swift, so it builds on Linux too.
         .package(url: "https://github.com/scinfu/SwiftSoup.git", from: "2.9.6"),
@@ -21,6 +21,7 @@ let package = Package(
             name: "YomiCore",
             dependencies: [
                 .product(name: "GRDB", package: "GRDB.swift"),
+                .product(name: "Crypto", package: "swift-crypto"),
                 .product(name: "_CryptoExtras", package: "swift-crypto"),
                 .product(name: "SwiftSoup", package: "SwiftSoup"),
             ]
