@@ -124,8 +124,9 @@ public struct ChapterDownloadFiles: Sendable {
 
     /// The reader's page list: the downloaded files when they are all there (no network,
     /// no page-list request), else `remote()`, the source's page URLs.
+    @concurrent
     public func readerPages(
-        manga: MangaRecord, chapter: ChapterRecord, remote: () async throws -> [URL]
+        manga: MangaRecord, chapter: ChapterRecord, remote: @Sendable () async throws -> [URL]
     ) async throws -> [URL] {
         if let local = localPages(manga: manga, chapter: chapter) { return local }
         return try await remote()

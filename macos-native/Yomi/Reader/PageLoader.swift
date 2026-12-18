@@ -19,7 +19,7 @@ struct PageDecodeError: LocalizedError {
     var errorDescription: String? { "This page isn’t an image the Mac can show." }
 }
 
-/// Downloads and decodes reader pages. Downloads go through a small URL cache
+/// Reads downloaded pages from disk (file URLs), or downloads them, and decodes them. Downloads go through a small URL cache
 /// (Caches/Yomi/pages), at most four at a time, with the source's image headers. Pages
 /// decode off the main actor straight to screen size, so a 4000 px scan never sits in
 /// memory at full size; the reader keeps only the pages around the one on screen.
@@ -48,7 +48,7 @@ enum PageLoader {
 
     @concurrent
     static func load(_ url: URL, source: (any MangaSource)?, box: Box) async throws -> PageBitmap {
-        let data = try await downloader.data(for: url, source: source)
+        let data = url.isFileURL ? try Data(contentsOf: url) : try await downloader.data(for: url, source: source)
         try Task.checkCancellation()
         return try decode(data, box: box)
     }

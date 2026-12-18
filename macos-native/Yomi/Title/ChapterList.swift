@@ -102,6 +102,11 @@ struct ChapterSection: View {
                 .disabled(!marked.contains { $0.isRead || $0.lastPageRead > 0 })
             Button("Mark Previous as Read") { markPrevious(keys) }
                 .disabled(keys.count != 1)
+            // TEMPORARY (downloads step 1): step 2's title screen controls replace this.
+            Divider()
+            Button(keys.count == 1 ? "Download Chapter" : "Download \(keys.count) Chapters") {
+                ChapterDownloadEngine.enqueue(marked.compactMap(\.id))
+            }
         }
     }
 

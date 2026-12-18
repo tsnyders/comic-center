@@ -43,6 +43,7 @@ final class AppModel {
             let database = try AppDatabase.open(at: url)
             self.database = database
             OnlineSources.database = database
+            ChapterDownloadEngine.start(database: database)
             openError = nil
             refreshLibraryCount()
         } catch {

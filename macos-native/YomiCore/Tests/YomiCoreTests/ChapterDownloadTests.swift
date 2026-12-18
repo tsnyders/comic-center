@@ -332,7 +332,7 @@ private final class Harness: Sendable {
     try await h.waitFor(0, .done)
 
     let remoteCalls = Mutex(0)
-    let remote: () async throws -> [URL] = {
+    let remote: @Sendable () async throws -> [URL] = {
         remoteCalls.withLock { $0 += 1 }
         return [URL(string: "https://img.example/c1/1")!]
     }

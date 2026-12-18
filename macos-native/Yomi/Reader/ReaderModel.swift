@@ -187,27 +187,34 @@ final class ReaderModel {
         if let chapter { open(chapter) }
     }
 
+    /// No downloaded pages and no source to ask.
+    private struct MissingSource: Error {}
+
+    /// The downloaded pages when every one is on disk (no network), else the source's page list.
     private func loadChapter(_ chapter: ChapterRecord) async {
         guard let manga = title?.manga else { return }
-        guard let source = OnlineSources.registry[manga.sourceID] else {
-            readerLog.error("No source \(manga.sourceID, privacy: .public) for title \(self.mangaID)")
-            phase = .failed(
-                "This title comes from a source the Mac app doesn’t have, so its pages can’t be loaded.",
-                canRetry: false)
-            return
-        }
+        let source = OnlineSources.registry[manga.sourceID]
         do {
-            let urls = try await source.pageURLs(chapterID: chapter.sourceChapterID)
+            let urls = try await ChapterDownloadEngine.files.readerPages(manga: manga, chapter: chapter) {
+                guard let source else { throw MissingSource() }
+                return try await source.pageURLs(chapterID: chapter.sourceChapterID)
+            }
             guard !Task.isCancelled else { return }
             guard !urls.isEmpty else {
                 readerLog.error("Chapter \(chapter.id ?? -1) has no pages")
                 phase = .failed("The source lists no pages for this chapter.", canRetry: true)
                 return
             }
-            readerLog.info("Chapter \(chapter.id ?? -1): \(urls.count) pages")
+            let origin = urls.first?.isFileURL == true ? "from downloads" : "from the source"
+            readerLog.info("Chapter \(chapter.id ?? -1): \(urls.count) pages \(origin, privacy: .public)")
             self.urls = urls
             phase = .ready
             go(to: chapter.readerStartPage(pageCount: urls.count))
+        } catch is MissingSource {
+            readerLog.error("No source \(manga.sourceID, privacy: .public) for title \(self.mangaID)")
+            phase = .failed(
+                "This title comes from a source the Mac app doesn’t have, so its pages can’t be loaded.",
+                canRetry: false)
         } catch {
             guard !Task.isCancelled, !(error is CancellationError) else { return }
             readerLog.error("Chapter \(chapter.id ?? -1) pages failed: \(String(describing: error), privacy: .public)")
