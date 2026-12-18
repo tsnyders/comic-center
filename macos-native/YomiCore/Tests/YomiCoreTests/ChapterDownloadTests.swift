@@ -418,7 +418,8 @@ private func row(_ id: Int64, _ state: ChapterDownloadRecord.State, position: In
 }
 
 @Test func downloadMenuPicksTheNextUnreadChaptersNotYetDownloaded() {
-    let chapters = (1...8).map { n in
+    // Explicit types: Xcode's type checker gives up on the inferred closure (CI run 50326304628).
+    let chapters: [ChapterRecord] = (1...8).map { (n: Int) -> ChapterRecord in
         ChapterRecord(
             id: Int64(n), mangaID: 1, sourceChapterID: "c\(n)", title: "\(n)", number: Double(n),
             isRead: n <= 2, isRemoved: n == 4)
@@ -431,11 +432,11 @@ private func row(_ id: Int64, _ state: ChapterDownloadRecord.State, position: In
         7: row(7, .paused, position: 4),
     ]
     // Read 1-2, done 3, removed 4, queued 5 are skipped; failed and paused go back in line.
-    #expect(page.chaptersToDownload(limit: 2, downloads: downloads).compactMap(\.id) == [6, 7])
-    #expect(page.chaptersToDownload(limit: 5, downloads: downloads).compactMap(\.id) == [6, 7, 8])
-    #expect(page.chaptersToDownload(limit: nil, downloads: downloads).compactMap(\.id) == [6, 7, 8])
-    #expect(page.chaptersToDownload(limit: nil, unreadOnly: false, downloads: downloads).compactMap(\.id) == [1, 2, 6, 7, 8])
-    #expect(page.chaptersToDownload(limit: 5, downloads: [:]).compactMap(\.id) == [3, 5, 6, 7, 8])
+    #expect(page.chaptersToDownload(limit: 2, downloads: downloads).compactMap(\ChapterRecord.id) == [6, 7])
+    #expect(page.chaptersToDownload(limit: 5, downloads: downloads).compactMap(\ChapterRecord.id) == [6, 7, 8])
+    #expect(page.chaptersToDownload(limit: nil, downloads: downloads).compactMap(\ChapterRecord.id) == [6, 7, 8])
+    #expect(page.chaptersToDownload(limit: nil, unreadOnly: false, downloads: downloads).compactMap(\ChapterRecord.id) == [1, 2, 6, 7, 8])
+    #expect(page.chaptersToDownload(limit: 5, downloads: [:]).compactMap(\ChapterRecord.id) == [3, 5, 6, 7, 8])
 }
 
 @Test func titleObservationSeesOnlyThatTitlesDownloads() async throws {
