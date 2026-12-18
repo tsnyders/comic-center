@@ -32,12 +32,17 @@ enum PageLoader {
         case strip
     }
 
-    private static let downloader: PageDownloader = {
-        let configuration = URLSessionConfiguration.default
+    /// Downloaded pages, capped at 256 MB on disk (URLCache trims it); Settings shows and clears it.
+    static let cache: URLCache = {
         let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-        configuration.urlCache = URLCache(
+        return URLCache(
             memoryCapacity: 16 * 1024 * 1024, diskCapacity: 256 * 1024 * 1024,
             directory: caches.appending(path: "Yomi/pages", directoryHint: .isDirectory))
+    }()
+
+    private static let downloader: PageDownloader = {
+        let configuration = URLSessionConfiguration.default
+        configuration.urlCache = cache
         return PageDownloader(maxConcurrentDownloads: 4, session: URLSession(configuration: configuration))
     }()
 

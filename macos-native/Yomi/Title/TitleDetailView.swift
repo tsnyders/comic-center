@@ -115,7 +115,7 @@ private struct ReadingModeMenu: View {
 
     private var mode: Binding<MangaRecord.ReadingMode> {
         Binding(
-            get: { detail.page?.manga.effectiveReadingMode ?? .rightToLeft },
+            get: { detail.page?.manga.effectiveReadingMode(preferred: YomiSettings.preferredReadingMode) ?? .rightToLeft },
             set: { detail.setReadingMode($0) })
     }
 

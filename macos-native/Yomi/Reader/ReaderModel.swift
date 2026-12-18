@@ -50,9 +50,9 @@ final class ReaderModel {
     private(set) var chromeVisible = true
 
     /// Two-page spreads in paged modes; remembered for every title.
-    var usesSpreads = UserDefaults.standard.bool(forKey: "readerSpreads") {
+    var usesSpreads = UserDefaults.standard.bool(forKey: YomiSettings.spreadsKey) {
         didSet {
-            UserDefaults.standard.set(usesSpreads, forKey: "readerSpreads")
+            UserDefaults.standard.set(usesSpreads, forKey: YomiSettings.spreadsKey)
             if layout.isPaged { go(to: page) }
         }
     }
@@ -77,7 +77,9 @@ final class ReaderModel {
 
     // MARK: Derived
 
-    var mode: MangaRecord.ReadingMode { title?.manga.effectiveReadingMode ?? .rightToLeft }
+    var mode: MangaRecord.ReadingMode {
+        title?.manga.effectiveReadingMode(preferred: YomiSettings.preferredReadingMode) ?? .rightToLeft
+    }
     var layout: ReaderLayout { ReaderLayout(pageCount: urls.count, mode: mode, spread: usesSpreads) }
     var progress: Double { phase == .ready ? layout.progress(at: page) : 0 }
 
@@ -355,11 +357,13 @@ final class ReaderModel {
         lastActivity = Date()
     }
 
-    /// Hides the chrome after 2.5 s without mouse movement, unless the pointer rests on it
-    /// or there is nothing to read yet. Returns true when it hid.
+    /// Hides the chrome after the Settings delay (2.5 s by default) without mouse movement,
+    /// unless the pointer rests on it, there is nothing to read yet, or the delay is Never (0).
+    /// Returns true when it hid.
     func hideChromeIfIdle(pointerOnChrome: Bool, now: Date = Date()) -> Bool {
-        guard chromeVisible, !pointerOnChrome, phase == .ready, !showsEndPrompt,
-              now.timeIntervalSince(lastActivity) >= 2.5
+        let delay = YomiSettings.chromeHideDelay
+        guard chromeVisible, !pointerOnChrome, phase == .ready, !showsEndPrompt, delay > 0,
+              now.timeIntervalSince(lastActivity) >= delay
         else { return false }
         chromeVisible = false
         return true

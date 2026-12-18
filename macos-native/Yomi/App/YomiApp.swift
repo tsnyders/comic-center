@@ -40,6 +40,7 @@ struct YomiApp: App {
         // Native Settings window: ⌘, opens it.
         Settings {
             SettingsView()
+                .environment(model)
         }
     }
 }

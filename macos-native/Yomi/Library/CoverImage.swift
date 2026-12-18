@@ -44,6 +44,19 @@ final class CoverPipeline: Sendable {
     private init() {
         let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
         store = CoverStore(directory: caches.appending(path: "Yomi/covers", directoryHint: .isDirectory))
+        // The store trims itself as it writes; this catches a cache left over the cap.
+        Task.detached(priority: .background) { [store] in try? store.trim() }
+    }
+
+    /// Bytes the cover files take on disk (capped at `CoverStore.defaultMaxDiskBytes`).
+    func diskUsage() -> Int {
+        store.diskUsage()
+    }
+
+    /// Settings > Clear Cache: drops every cover from disk and memory; they download again.
+    func removeAll() throws {
+        memory.removeAll()
+        try store.removeAll()
     }
 
     /// A cover already in memory; cheap enough to call while building a cell.
@@ -95,6 +108,10 @@ private final class MemoryCache: @unchecked Sendable {
                 cache.removeObject(forKey: url as NSURL)
             }
         }
+    }
+
+    func removeAll() {
+        cache.removeAllObjects()
     }
 }
 

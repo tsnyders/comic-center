@@ -12,6 +12,8 @@ final class AppModel {
     private(set) var database: AppDatabase?
     /// Why the database could not be opened; the window shows it instead of the library.
     private(set) var openError: String?
+    /// Where the database file is; Settings reveals it in Finder.
+    private(set) var databaseURL: URL?
     /// Titles in the library; refreshed after an import.
     private(set) var libraryCount = 0
 
@@ -36,8 +38,11 @@ final class AppModel {
             let folder = try FileManager.default.url(
                 for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)
                 .appending(path: "Yomi", directoryHint: .isDirectory)
-            let database = try AppDatabase.open(at: folder.appending(path: "yomi.sqlite", directoryHint: .notDirectory))
+            let url = folder.appending(path: "yomi.sqlite", directoryHint: .notDirectory)
+            databaseURL = url
+            let database = try AppDatabase.open(at: url)
             self.database = database
+            OnlineSources.database = database
             openError = nil
             refreshLibraryCount()
         } catch {
