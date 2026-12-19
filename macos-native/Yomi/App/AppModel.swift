@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import Observation
 import os
@@ -21,6 +22,10 @@ final class AppModel {
     private(set) var importFlow = BackupImportFlow()
     var isChoosingBackup = false
     var canImport: Bool { database != nil && !importFlow.isPresenting }
+
+    /// File > Back Up Now: running, and why the last one failed (the main window shows an alert).
+    private(set) var isBackingUp = false
+    var backupError: String?
 
     /// The running or last Update Library: progress, new chapters, skipped titles, failures.
     private(set) var libraryUpdate: LibraryUpdateProgress?
@@ -144,6 +149,29 @@ final class AppModel {
             importFlow.finished(await job.run(on: database))
             refreshLibraryCount()
         }
+    }
+
+    // MARK: Back Up Now
+
+    /// Writes a plain Android-format backup to Application Support/Yomi/Backups, keeping the
+    /// newest 3, and reveals it in Finder.
+    func backUpNow() {
+        guard let database, !isBackingUp else { return }
+        isBackingUp = true
+        Task {
+            switch await Self.writeBackup(database) {
+            case .success(let url):
+                NSWorkspace.shared.activateFileViewerSelecting([url])
+            case .failure(let error):
+                backupError = error.localizedDescription
+            }
+            isBackingUp = false
+        }
+    }
+
+    @concurrent
+    nonisolated private static func writeBackup(_ database: AppDatabase) async -> Result<URL, any Error> {
+        Result { try LocalBackups.standard().save(try database.exportBackup(passphrase: nil)) }
     }
 
     /// Reads a user-picked file off the main actor. The sandbox only allows it inside the

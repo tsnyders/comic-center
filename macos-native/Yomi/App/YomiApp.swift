@@ -1,4 +1,5 @@
 import SwiftUI
+import YomiCore
 
 @main
 struct YomiApp: App {
@@ -21,6 +22,7 @@ struct YomiApp: App {
         .commands {
             CommandGroup(after: .importExport) {
                 ImportBackupCommand(model: model)
+                BackUpNowCommand(model: model)
             }
             CommandGroup(after: .newItem) {
                 UpdateLibraryCommand(model: model)
@@ -58,6 +60,21 @@ private struct ImportBackupCommand: View {
         }
         .keyboardShortcut("i", modifiers: [.command, .shift])
         .disabled(!model.canImport)
+    }
+}
+
+/// File > Back Up Now: writes a backup the Android app restores and shows it in Finder.
+/// Brings the main window forward first, since a failure alert belongs to it.
+private struct BackUpNowCommand: View {
+    @Environment(\.openWindow) private var openWindow
+    let model: AppModel
+
+    var body: some View {
+        Button("Back Up Now") {
+            openWindow(id: "main")
+            model.backUpNow()
+        }
+        .disabled(model.database == nil || model.isBackingUp)
     }
 }
 

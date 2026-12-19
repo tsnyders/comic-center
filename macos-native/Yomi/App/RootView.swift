@@ -92,6 +92,14 @@ struct RootView: View {
             ImportBackupSheet()
                 .environment(model)
         }
+        .alert("Couldn’t back up", isPresented: Binding(
+            get: { model.backupError != nil },
+            set: { if !$0 { model.backupError = nil } }
+        )) {
+            Button("OK") {}
+        } message: {
+            Text(model.backupError ?? "")
+        }
     }
 }
 
