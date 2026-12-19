@@ -273,7 +273,7 @@ private struct ChapterRow: View {
 /// queued (dimmed arrow in a dashed ring), downloading (a spinner until the page count is
 /// known, then a ring filling page by page), paused, failed (warning; the tooltip has the
 /// error) or done (a filled downloaded mark).
-private struct ChapterDownloadIndicator: View {
+struct ChapterDownloadIndicator: View {
     let chapterID: Int64?
     let download: ChapterDownloadRecord?
     /// The row is hovered: show the download arrow on a chapter not yet downloaded.

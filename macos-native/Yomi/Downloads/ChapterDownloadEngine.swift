@@ -48,6 +48,18 @@ enum ChapterDownloadEngine {
         case delete
     }
 
+    /// Puts these chapters in this order, in the places in line they already hold.
+    static func reorder(_ chapterIDs: [Int64]) {
+        guard let queue, chapterIDs.count > 1 else { return }
+        Task {
+            do {
+                try await queue.reorder(chapterIDs)
+            } catch {
+                downloadsLog.error("Reorder failed: \(String(describing: error), privacy: .public)")
+            }
+        }
+    }
+
     static func perform(_ action: Action, _ chapterIDs: [Int64]) {
         guard let queue, !chapterIDs.isEmpty else { return }
         Task {

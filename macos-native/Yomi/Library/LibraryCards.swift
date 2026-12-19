@@ -34,9 +34,24 @@ struct UnreadBadge: View {
     }
 }
 
-/// A grid card: 2:3 cover with the unread badge, title, then source and last chapter.
+/// A small downloaded mark: some chapters of the title read offline.
+struct DownloadedBadge: View {
+    var body: some View {
+        Image(YomiIcon.download)
+            .resizable()
+            .frame(width: 10, height: 10)
+            .foregroundStyle(YomiTheme.Palette.canvas.color)
+            .frame(width: 20, height: 20)
+            .background(YomiTheme.Palette.downloaded.color, in: Circle())
+            .help("Has downloaded chapters")
+            .accessibilityLabel("Downloaded")
+    }
+}
+
+/// A grid card: 2:3 cover with the unread and downloaded badges, title, then source and last chapter.
 struct LibraryCoverCard: View {
     let item: LibraryEntry
+    var isDownloaded = false
     var isFocused = false
 
     var body: some View {
@@ -54,6 +69,9 @@ struct LibraryCoverCard: View {
                     if item.unreadCount > 0 {
                         UnreadBadge(count: item.unreadCount).padding(8)
                     }
+                }
+                .overlay(alignment: .topLeading) {
+                    if isDownloaded { DownloadedBadge().padding(8) }
                 }
                 // A shape's shadow is cheap; a shadow on the image would render offscreen.
                 .background(shape.fill(YomiTheme.Palette.surface2.color).shadow(color: .black.opacity(0.14), radius: 6, y: 3))
@@ -75,6 +93,7 @@ struct LibraryCoverCard: View {
 /// A list row: small cover, title and source, last chapter, last read, unread badge.
 struct LibraryListRow: View {
     let item: LibraryEntry
+    var isDownloaded = false
     var isFocused = false
 
     var body: some View {
@@ -101,6 +120,10 @@ struct LibraryListRow: View {
                 .yomiText(YomiTheme.label)
                 .foregroundStyle(YomiTheme.Palette.text3.color)
                 .frame(width: 120, alignment: .leading)
+            Group {
+                if isDownloaded { DownloadedBadge() }
+            }
+            .frame(width: 24)
             Group {
                 if item.unreadCount > 0 { UnreadBadge(count: item.unreadCount) }
             }

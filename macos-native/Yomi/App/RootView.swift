@@ -3,7 +3,7 @@ import UniformTypeIdentifiers
 import YomiCore
 
 enum AppSection: String, CaseIterable, Identifiable {
-    case library, updates, history, browse
+    case library, updates, history, browse, downloads
 
     var id: Self { self }
 
@@ -13,6 +13,7 @@ enum AppSection: String, CaseIterable, Identifiable {
         case .updates: "Updates"
         case .history: "History"
         case .browse: "Browse"
+        case .downloads: "Downloads"
         }
     }
 
@@ -22,6 +23,7 @@ enum AppSection: String, CaseIterable, Identifiable {
         case .updates: .bell
         case .history: .clock
         case .browse: .compass
+        case .downloads: .download
         }
     }
 }
@@ -37,6 +39,8 @@ struct RootView: View {
     @AppStorage("browseSource") private var browseSourceID = OnlineSources.defaultID
     /// Titles pushed over the section; cleared when the section changes.
     @State private var path: [TitleRoute] = []
+    /// Chapters queued or downloading, for the Downloads badge.
+    @State private var activeDownloads = 0
 
     var body: some View {
         @Bindable var model = model
@@ -47,6 +51,7 @@ struct RootView: View {
                 Section {
                     row(.library)
                     row(.history)
+                    row(.downloads)
                 } header: {
                     header("Library")
                 }
@@ -74,6 +79,7 @@ struct RootView: View {
         .frame(minWidth: 820, minHeight: 540)
         // The automatic Update Library check, once per launch.
         .task { await model.updateLibraryIfDue() }
+        .task(id: model.database.map { ObjectIdentifier($0) }) { await observeActiveDownloads() }
         // Android backups are yomi_backup_*.json files.
         .fileImporter(isPresented: $model.isChoosingBackup, allowedContentTypes: [.json]) { result in
             model.backupChosen(result)
@@ -89,6 +95,24 @@ struct RootView: View {
 }
 
 extension RootView {
+    private func observeActiveDownloads() async {
+        guard let database = model.database else { return }
+        do {
+            for try await count in database.activeDownloadCount() { activeDownloads = count }
+        } catch {
+            // Cancelled with the window; a read error keeps the last count.
+        }
+    }
+
+    /// The sidebar count: titles in the library, chapters waiting to download.
+    private func badgeCount(_ item: AppSection) -> Int {
+        switch item {
+        case .library: model.libraryCount
+        case .downloads: activeDownloads
+        case .updates, .history, .browse: 0
+        }
+    }
+
     private var searchPrompt: String {
         section == .browse ? "Search \(SourceRegistry.name(of: browseSourceID))" : "Search"
     }
@@ -105,9 +129,9 @@ extension RootView {
                 .frame(width: 18, height: 18)
                 .foregroundStyle(YomiTheme.Palette.signal.color)
         }
-        // The title count in Space Mono (.g-count); none while the library is empty.
-        .badge(item == .library && model.libraryCount > 0
-            ? Text(model.libraryCount, format: .number).font(Font(YomiTheme.nsFont(.mono, size: 11, weight: 400)))
+        // The count in Space Mono (.g-count); none at zero.
+        .badge(badgeCount(item) > 0
+            ? Text(badgeCount(item), format: .number).font(Font(YomiTheme.nsFont(.mono, size: 11, weight: 400)))
             : nil)
         .tag(item)
     }
@@ -162,6 +186,10 @@ private struct SectionView: View {
             case .browse:
                 if let database = model.database {
                     BrowseView(database: database, search: searchText, onOpen: open)
+                }
+            case .downloads:
+                if let database = model.database {
+                    DownloadsScreen(database: database, search: searchText, onOpen: open)
                 }
             }
         }

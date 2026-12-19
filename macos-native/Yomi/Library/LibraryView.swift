@@ -26,6 +26,9 @@ struct LibraryView: View {
     @AppStorage("libraryCategory") private var categoryID = 0
     @AppStorage("librarySort") private var sort: LibrarySort = .title
     @AppStorage("libraryUnreadOnly") private var unreadOnly = false
+    @AppStorage("libraryDownloadedOnly") private var downloadedOnly = false
+    /// Titles with a finished download, for the cover badges: one query for the whole library.
+    @State private var downloadedIDs: Set<Int64> = []
     /// Nil until the first read finishes, so an empty library does not flash its empty state.
     @State private var page: LibraryPage?
     /// Grid columns for the current width; also the step for ↑ and ↓.
@@ -42,7 +45,8 @@ struct LibraryView: View {
 
     private var query: LibraryQuery {
         LibraryQuery(
-            categoryID: categoryID == 0 ? nil : Int64(categoryID), sort: sort, unreadOnly: unreadOnly, search: search)
+            categoryID: categoryID == 0 ? nil : Int64(categoryID), sort: sort, unreadOnly: unreadOnly,
+            downloadedOnly: downloadedOnly, search: search)
     }
 
     var body: some View {
@@ -109,6 +113,14 @@ struct LibraryView: View {
                 // Cancelled by the next query; a read error leaves the last page in place.
             }
         }
+        // Separate from the page, so download progress never refetches the library.
+        .task {
+            do {
+                for try await ids in database.downloadedMangaIDs() { downloadedIDs = ids }
+            } catch {
+                // Cancelled with the view; a read error keeps the last badges.
+            }
+        }
         .onChange(of: page?.categories) { _, categories in
             // The selected category was deleted (e.g. by an import): back to All.
             if let categories, categoryID != 0, !categories.contains(where: { $0.id == Int64(categoryID) }) {
@@ -116,7 +128,6 @@ struct LibraryView: View {
             }
         }
         .toolbar {
-            // There is no Downloaded filter: the database does not record downloads yet.
             ToolbarItem(placement: .primaryAction) {
                 Menu {
                     Picker("Sort By", selection: $sort) {
@@ -127,6 +138,7 @@ struct LibraryView: View {
                     .pickerStyle(.inline)
                     Divider()
                     Toggle("Unread Only", isOn: $unreadOnly)
+                    Toggle("Downloaded Only", isOn: $downloadedOnly)
                 } label: {
                     Label("Sort and Filter", image: YomiIcon.filter.rawValue)
                 }
@@ -285,7 +297,7 @@ struct LibraryView: View {
             alignment: .leading, spacing: 22
         ) {
             ForEach(items) { item in
-                LibraryCoverCard(item: item, isFocused: focusedID == item.id)
+                LibraryCoverCard(item: item, isDownloaded: downloadedIDs.contains(item.id), isFocused: focusedID == item.id)
                     .modifier(interactions(item))
             }
         }
@@ -294,7 +306,7 @@ struct LibraryView: View {
     private func list(_ items: [LibraryEntry]) -> some View {
         LazyVStack(alignment: .leading, spacing: 2) {
             ForEach(items) { item in
-                LibraryListRow(item: item, isFocused: focusedID == item.id)
+                LibraryListRow(item: item, isDownloaded: downloadedIDs.contains(item.id), isFocused: focusedID == item.id)
                     .modifier(interactions(item))
             }
         }
@@ -310,7 +322,7 @@ struct LibraryView: View {
 
     @ViewBuilder
     private func emptyState(_ page: LibraryPage) -> some View {
-        if search.trimmingCharacters(in: .whitespaces).isEmpty, !unreadOnly,
+        if search.trimmingCharacters(in: .whitespaces).isEmpty, !unreadOnly, !downloadedOnly,
            let category = page.categories.first(where: { $0.id == Int64(categoryID) }) {
             EmptyStateView(
                 icon: .folder, title: "Nothing in \(category.name)",
