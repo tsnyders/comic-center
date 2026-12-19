@@ -2,11 +2,13 @@ import Foundation
 #if canImport(FoundationNetworking)
 import FoundationNetworking
 #endif
+import GRDB
 import Testing
 @testable import YomiCore
 
 private struct StubSource: MangaSource {
     let id: String
+    var isNSFW = false
     var name: String { id }
     var baseURL: URL { URL(string: "https://example.org")! }
     var language: String { "en" }
@@ -26,6 +28,20 @@ private struct StubSource: MangaSource {
     #expect(registry.all.map(\.id) == ["a", "b"])
     #expect(registry["b"]?.id == "b")
     #expect(registry["z"] == nil)
+}
+
+@Test func browseHidesNSFWSourcesButLibraryTitlesFromThemStay() throws {
+    let registry = SourceRegistry([StubSource(id: "safe"), StubSource(id: "adult", isNSFW: true)])
+    #expect(registry.browsable(showingNSFW: false).map(\.id) == ["safe"])
+    #expect(registry.browsable(showingNSFW: true).map(\.id) == ["safe", "adult"])
+    #expect(registry["adult"]?.isNSFW == true)
+
+    let db = try AppDatabase.inMemory()
+    try db.writer.write { db in
+        var manga = MangaRecord(sourceID: "adult", sourceMangaID: "m", title: "Hidden source title", inLibrary: true)
+        try manga.insert(db)
+    }
+    #expect(try db.libraryPage(LibraryQuery()).items.map(\LibraryEntry.sourceID) == ["adult"])
 }
 
 @Test func imageRequestCarriesSourceHeaders() {

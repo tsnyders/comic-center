@@ -16,6 +16,8 @@ public protocol MangaSource: Sendable {
     var imageHeaders: [String: String] { get }
     /// Page discovery needs the in-app browser (`BrowserFetching`).
     var needsBrowserForPages: Bool { get }
+    /// An 18+ source (Android's `isNsfw`): Browse hides it unless "Show 18+ sources" is on.
+    var isNSFW: Bool { get }
     var preferences: [SourcePreference] { get }
 
     func filters() async -> [SourceFilter]
@@ -33,6 +35,7 @@ public protocol MangaSource: Sendable {
 
 extension MangaSource {
     public var needsBrowserForPages: Bool { false }
+    public var isNSFW: Bool { false }
     public var preferences: [SourcePreference] { [] }
     public func filters() async -> [SourceFilter] { [] }
     public func genres() async throws -> [GenreOption] { [] }
@@ -75,5 +78,11 @@ public struct SourceRegistry: Sendable {
 
     public subscript(id: String) -> (any MangaSource)? {
         all.first { $0.id == id }
+    }
+
+    /// The sources Browse offers: 18+ ones only when shown. Lookups by id (library, reader,
+    /// updates, downloads) still find every source.
+    public func browsable(showingNSFW: Bool) -> [any MangaSource] {
+        showingNSFW ? all : all.filter { !$0.isNSFW }
     }
 }
