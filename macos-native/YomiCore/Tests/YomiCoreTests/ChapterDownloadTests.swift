@@ -566,3 +566,29 @@ private extension ChapterDownloadRecord {
         return copy
     }
 }
+
+@Test func queueGroupsFollowTheLineAndComputeMoves() async throws {
+    let h = try Harness()
+    let other = try await addOtherTitle(h)
+    try await h.db.writer.write { (db: Database) in
+        try row(h.id(0), .done, position: 1).insert(db)
+        try row(other.id!, .queued, position: 2).insert(db)
+        try row(h.id(1), .downloading, position: 3).insert(db)
+        try row(h.id(2), .queued, position: 4).insert(db)
+    }
+    var values = h.db.downloadsOverview().makeAsyncIterator()
+    let overview = try #require(try await values.next())
+    let groups: [DownloadQueueGroup] = overview.groups
+    #expect(groups.map(\DownloadQueueGroup.id) == [h.manga.id!, other.mangaID])
+    let group = try #require(groups.first)
+    #expect(group.items.map(\DownloadQueueItem.id) == [h.id(0), h.id(1), h.id(2)])
+    #expect(group.items.first?.chapterLabel == "Ch. 1 · c1")
+    // The done chapter does not move.
+    #expect(group.movableIDs == [h.id(1), h.id(2)])
+    #expect(group.order(moving: h.id(2), by: -1) == [h.id(2), h.id(1)])
+    #expect(group.order(moving: h.id(1), by: -1) == nil)
+    #expect(group.order(moving: h.id(2), by: 1) == nil)
+    #expect(group.order(moving: h.id(0), by: 1) == nil)
+    #expect(group.order(moving: h.id(1), onto: h.id(2)) == [h.id(2), h.id(1)])
+    #expect(group.order(moving: other.id!, onto: h.id(1)) == nil)
+}

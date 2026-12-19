@@ -13,6 +13,11 @@ public struct DownloadQueueItem: Sendable, Hashable, Identifiable, FetchableReco
 
     public var id: Int64 { download.chapterID }
 
+    /// "Ch. 12 · Title", as the reader names the chapter.
+    public var chapterLabel: String {
+        ChapterRecord(mangaID: mangaID, sourceChapterID: "", title: chapterTitle, number: chapterNumber).readerTitle
+    }
+
     public init(row: Row) throws {
         download = try ChapterDownloadRecord(row: row)
         mangaID = row["mangaID"]
@@ -21,6 +26,55 @@ public struct DownloadQueueItem: Sendable, Hashable, Identifiable, FetchableReco
         coverURL = row["coverURL"]
         chapterTitle = row["chapterTitle"]
         chapterNumber = row["chapterNumber"]
+    }
+}
+
+/// One title's chapters in the Downloads queue, in line order.
+public struct DownloadQueueGroup: Sendable, Hashable, Identifiable {
+    /// The manga id.
+    public var id: Int64
+    public var title: String
+    public var sourceID: String
+    public var coverURL: URL?
+    public var items: [DownloadQueueItem]
+
+    /// Groups the queue by title; titles come in the order of their first chapter in line.
+    public static func byTitle(_ queue: [DownloadQueueItem]) -> [DownloadQueueGroup] {
+        var groups: [DownloadQueueGroup] = []
+        var index: [Int64: Int] = [:]
+        for item in queue {
+            if let at = index[item.mangaID] {
+                groups[at].items.append(item)
+            } else {
+                index[item.mangaID] = groups.count
+                groups.append(DownloadQueueGroup(
+                    id: item.mangaID, title: item.mangaTitle, sourceID: item.sourceID, coverURL: item.coverURL,
+                    items: [item]))
+            }
+        }
+        return groups
+    }
+
+    /// The chapters that can move: every one not finished (a done chapter's place no longer matters).
+    public var movableIDs: [Int64] {
+        items.filter { $0.download.state != .done }.map(\.id)
+    }
+
+    /// The new order for `DownloadQueue.reorder` after moving a chapter `offset` places
+    /// (-1 is Move Up); nil when it cannot move that far.
+    public func order(moving chapterID: Int64, by offset: Int) -> [Int64]? {
+        var ids = movableIDs
+        guard let from = ids.firstIndex(of: chapterID), ids.indices.contains(from + offset), offset != 0 else { return nil }
+        ids.remove(at: from)
+        ids.insert(chapterID, at: from + offset)
+        return ids
+    }
+
+    /// The new order after dropping a chapter on another row of the group: it takes that
+    /// row's place. Nil for a chapter from another title or a finished one.
+    public func order(moving chapterID: Int64, onto target: Int64) -> [Int64]? {
+        guard let from = movableIDs.firstIndex(of: chapterID), let to = movableIDs.firstIndex(of: target) else { return nil }
+        return order(moving: chapterID, by: to - from)
     }
 }
 
@@ -48,6 +102,9 @@ public struct DownloadsOverview: Sendable, Hashable {
         self.titles = titles
         self.totalBytes = totalBytes
     }
+
+    /// The queue by title, for the Downloads screen.
+    public var groups: [DownloadQueueGroup] { DownloadQueueGroup.byTitle(queue) }
 
     /// Chapters queued or downloading now: the sidebar badge.
     public var activeCount: Int {
