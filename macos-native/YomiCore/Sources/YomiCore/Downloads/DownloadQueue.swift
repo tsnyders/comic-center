@@ -88,7 +88,8 @@ public actor DownloadQueue {
         pump()
     }
 
-    /// For Settings (step 4): how many chapters download at once.
+    /// Settings' "Chapters downloading at once". Raising it starts more chapters now; lowering
+    /// it lets running ones finish and starts no new ones until there is room.
     public func setMaxConcurrentChapters(_ count: Int) {
         maxConcurrentChapters = max(count, 1)
         pump()
@@ -150,6 +151,39 @@ public actor DownloadQueue {
             try? FileManager.default.removeItem(at: folder)
             onChange(id, nil)
         }
+    }
+
+    /// Settings' "Delete chapters after reading": deletes the title's finished downloads of
+    /// read chapters, except `keeping` (the chapter open in the reader, so its pages stay until
+    /// the reader moves on or closes). Returns how many were deleted.
+    @discardableResult
+    public func deleteReadDownloads(mangaID: Int64, keeping: Int64? = nil) async throws -> Int {
+        let ids = try await database.writer.read { db in
+            try Int64.fetchAll(db, sql: """
+                SELECT d.chapterID FROM chapter_download d JOIN chapter c ON c.id = d.chapterID
+                WHERE c.mangaID = ? AND c.isRead AND d.state = 'done' AND d.chapterID IS NOT ?
+                """, arguments: [mangaID, keeping])
+        }
+        try await delete(ids)
+        return ids.count
+    }
+
+    /// Settings' "Delete All Downloads": stops every download, deletes every row and
+    /// everything under the downloads folder (the folder itself stays).
+    public func deleteAll() async throws {
+        let ids = try await database.writer.write { db in
+            let ids = try Int64.fetchAll(db, sql: "SELECT chapterID FROM chapter_download")
+            try ChapterDownloadRecord.deleteAll(db)
+            return ids
+        }
+        let stopping = Array(running.values)
+        for task in stopping { task.cancel() }
+        for task in stopping { await task.value }
+        let manager = FileManager.default
+        for item in (try? manager.contentsOfDirectory(at: files.root, includingPropertiesForKeys: nil)) ?? [] {
+            try? manager.removeItem(at: item)
+        }
+        for id in ids { onChange(id, nil) }
     }
 
     /// Puts these downloads in this order, in the places in line they already hold, so the

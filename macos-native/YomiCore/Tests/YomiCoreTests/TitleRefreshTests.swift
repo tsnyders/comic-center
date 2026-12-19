@@ -69,7 +69,7 @@ private func chapters(_ db: AppDatabase, _ mangaID: Int64) throws -> [String: Ch
         chapterList: [chapter("1", 1, uploaded: 999), chapter("2", 2, uploaded: 999), chapter("3", 3), chapter("4", 4, uploaded: 400)])
 
     let result = try await db.refreshTitle(mangaID: id, sources: SourceRegistry([source]), at: Date(timeIntervalSince1970: 500))
-    #expect(result == TitleRefreshResult(added: 1, removed: 0))
+    #expect(result.added == 1 && result.removed == 0 && result.addedChapterIDs.count == 1)
 
     let manga = try #require(try await db.writer.read { try MangaRecord.fetchOne($0, key: id) })
     #expect(manga.title == "New title")
@@ -141,7 +141,7 @@ private func chapters(_ db: AppDatabase, _ mangaID: Int64) throws -> [String: Ch
     let id = try storedTitle(db, chapters: 0)
     let source = FakeSource(detail: MangaDetail(id: "m1", title: "T"), chapterList: [chapter("a", 1), chapter("a", 1), chapter("b", 2)])
     let result = try await db.refreshTitle(mangaID: id, sources: SourceRegistry([source]))
-    #expect(result == TitleRefreshResult(added: 2, removed: 0))
+    #expect(result.added == 2 && result.removed == 0 && result.addedChapterIDs.count == 2)
 }
 
 @Test func refreshFailsWithoutTheSourceAndLeavesTheTitleAlone() async throws {

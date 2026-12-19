@@ -49,12 +49,15 @@ extension AppDatabase {
     /// A to Z. Titles from sources not in `sources` are skipped; a failure is recorded and the run
     /// goes on. The stream yields the progress at the start and after each title, and finishes
     /// when every title is done; ending the iteration (or cancelling its task) stops the run.
+    /// With `downloadNew` (Settings: "Download new chapters automatically") each title's new
+    /// chapters go in line as soon as that title is refreshed; the queue skips chapters already
+    /// downloaded, queued or running, and puts paused or failed ones back in line.
     public func updateLibrary(
-        sources: SourceRegistry, concurrency: Int = 3, at date: Date = Date()
+        sources: SourceRegistry, concurrency: Int = 3, at date: Date = Date(), downloadNew: DownloadQueue? = nil
     ) -> AsyncStream<LibraryUpdateProgress> {
         AsyncStream { continuation in
             let task = Task {
-                await self.runLibraryUpdate(sources: sources, concurrency: concurrency, at: date) {
+                await self.runLibraryUpdate(sources: sources, concurrency: concurrency, at: date, downloadNew: downloadNew) {
                     continuation.yield($0)
                 }
                 continuation.finish()
@@ -70,7 +73,7 @@ extension AppDatabase {
     }
 
     private func runLibraryUpdate(
-        sources: SourceRegistry, concurrency: Int, at date: Date,
+        sources: SourceRegistry, concurrency: Int, at date: Date, downloadNew: DownloadQueue?,
         report: @Sendable (LibraryUpdateProgress) -> Void
     ) async {
         var progress = LibraryUpdateProgress()
@@ -109,6 +112,15 @@ extension AppDatabase {
                 switch result {
                 case .success(let refreshed):
                     progress.newChapters += refreshed.added
+                    if let downloadNew, !refreshed.addedChapterIDs.isEmpty {
+                        do {
+                            try await downloadNew.enqueue(refreshed.addedChapterIDs, at: date)
+                        } catch {
+                            progress.failures.append(LibraryUpdateFailure(
+                                mangaID: target.id, title: target.title,
+                                message: "Couldn’t queue its new chapters: \(Self.message(for: error))"))
+                        }
+                    }
                 case .failure(let error) where error is CancellationError || Task.isCancelled:
                     break
                 case .failure(let error):

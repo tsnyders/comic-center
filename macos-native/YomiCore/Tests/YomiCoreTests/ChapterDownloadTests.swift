@@ -20,6 +20,8 @@ private final class PageSource: MangaSource, @unchecked Sendable {
     var imageHeaders: [String: String] { ["Referer": "https://pages.example/"] }
     let pageCount: Int
     let listCalls = Mutex<[String]>([])
+    /// What `chapters` answers, for Update Library.
+    let listed = Mutex<[ChapterInfo]>([])
 
     init(pageCount: Int = 5) { self.pageCount = pageCount }
 
@@ -28,8 +30,8 @@ private final class PageSource: MangaSource, @unchecked Sendable {
     func search(_ query: String, page: Int, filters: [SourceFilter]) async throws -> Page<MangaSummary> {
         throw SourceError.unsupported("search")
     }
-    func detail(mangaID: String) async throws -> MangaDetail { throw SourceError.unsupported("detail") }
-    func chapters(mangaID: String) async throws -> [ChapterInfo] { [] }
+    func detail(mangaID: String) async throws -> MangaDetail { MangaDetail(id: mangaID, title: "") }
+    func chapters(mangaID: String) async throws -> [ChapterInfo] { listed.withLock { $0 } }
     func pageURLs(chapterID: String) async throws -> [URL] {
         listCalls.withLock { $0.append(chapterID) }
         let folder = chapterID.addingPercentEncoding(withAllowedCharacters: .alphanumerics)!
@@ -495,6 +497,7 @@ private func addOtherTitle(_ h: Harness, title: String = "Another", inLibrary: B
     #expect(title.id == h.manga.id && title.title == "Title" && title.chapterCount == 2 && title.bytes == 800)
     #expect(try h.db.downloadedChapterIDs(mangaID: h.manga.id!) == [h.id(0), h.id(2)])
     #expect(try h.db.downloadedChapterIDs(mangaID: other.mangaID).isEmpty)
+    #expect(try h.db.downloadedChapterIDs(mangaID: h.manga.id!, finishedOnly: false) == [h.id(0), h.id(1), h.id(2)])
 
     // Clear Finished hides done rows from the queue only.
     try await h.db.clearFinishedDownloads()
@@ -591,4 +594,126 @@ private extension ChapterDownloadRecord {
     #expect(group.order(moving: h.id(0), by: 1) == nil)
     #expect(group.order(moving: h.id(1), onto: h.id(2)) == [h.id(2), h.id(1)])
     #expect(group.order(moving: other.id!, onto: h.id(1)) == nil)
+}
+
+// MARK: Download settings
+
+private func allDownloads(_ h: Harness) throws -> [ChapterDownloadRecord] {
+    try h.db.writer.read { (db: Database) -> [ChapterDownloadRecord] in
+        try ChapterDownloadRecord.order(Column("position")).fetchAll(db)
+    }
+}
+
+private func chapterID(_ h: Harness, mangaID: Int64, _ sourceChapterID: String) throws -> Int64? {
+    try h.db.writer.read { (db: Database) -> Int64? in
+        try Int64.fetchOne(
+            db, sql: "SELECT id FROM chapter WHERE mangaID = ? AND sourceChapterID = ?",
+            arguments: [mangaID, sourceChapterID])
+    }
+}
+
+private func runUpdate(_ h: Harness, downloadNew: DownloadQueue?) async {
+    for await _ in h.db.updateLibrary(sources: SourceRegistry([h.source]), downloadNew: downloadNew) {}
+}
+
+@Test func updateLibraryQueuesNewChaptersOfLibraryTitlesOnlyWhenAsked() async throws {
+    let h = try Harness(pageCount: 1)
+    let other = try await addOtherTitle(h, title: "Not in library")
+    let mangaID = try #require(h.manga.id)
+    try await h.db.writer.write { (db: Database) in
+        try db.execute(sql: "UPDATE manga SET inLibrary = 1 WHERE id = ?", arguments: [mangaID])
+        try row(h.id(0), .done, position: 1, done: 1, total: 1).insert(db)
+    }
+    let infos: [ChapterInfo] = (1...4).map { (n: Int) -> ChapterInfo in ChapterInfo(id: "c\(n)", title: "c\(n)", number: Double(n)) }
+    let queue = h.queue()
+
+    // Toggle off: c4 is added but nothing goes in line.
+    h.source.listed.withLock { $0 = infos }
+    await runUpdate(h, downloadNew: nil)
+    let c4 = try #require(try chapterID(h, mangaID: mangaID, "c4"))
+    #expect(try allDownloads(h).map(\ChapterDownloadRecord.chapterID) == [h.id(0)])
+
+    // Toggle on: only this run's new chapters, in number order, listed twice by the source.
+    let more: [ChapterInfo] = [ChapterInfo(id: "c6", title: "c6", number: 6), ChapterInfo(id: "c5", title: "c5", number: 5)]
+    h.source.listed.withLock { $0 = infos + more + more }
+    await runUpdate(h, downloadNew: queue)
+    let c5 = try #require(try chapterID(h, mangaID: mangaID, "c5"))
+    let c6 = try #require(try chapterID(h, mangaID: mangaID, "c6"))
+    let rows = try allDownloads(h)
+    #expect(rows.map(\ChapterDownloadRecord.chapterID) == [h.id(0), c5, c6])
+    #expect(rows.map(\ChapterDownloadRecord.state) == [.done, .queued, .queued])
+    #expect(!rows.contains { (row: ChapterDownloadRecord) -> Bool in row.chapterID == c4 })
+    // The title outside the library is never refreshed, so nothing of it is queued.
+    #expect(try chapterID(h, mangaID: other.mangaID, "c5") == nil)
+
+    // Nothing new: no duplicates, the finished chapter is left alone.
+    await runUpdate(h, downloadNew: queue)
+    #expect(try allDownloads(h) == rows)
+}
+
+@Test func deleteAfterReadKeepsTheOpenChapterAndUnfinishedDownloads() async throws {
+    let h = try Harness(pageCount: 1, chapterIDs: ["c1", "c2", "c3", "c4"])
+    let queue = h.queue()
+    try await queue.start()
+    try await queue.enqueue([h.id(0), h.id(1), h.id(2)])
+    for index in 0..<3 { try await h.waitFor(index, .done) }
+    try await h.db.writer.write { (db: Database) in try row(h.id(3), .paused, position: 9).insert(db) }
+    try await h.db.setRead(true, chapterIDs: [h.id(0), h.id(1), h.id(3)])
+
+    // c2 is open in the reader: only c1 goes.
+    #expect(try await queue.deleteReadDownloads(mangaID: h.manga.id!, keeping: h.id(1)) == 1)
+    #expect(try h.row(0) == nil && !h.exists(h.folder(0)))
+    #expect(try h.row(1)?.state == .done && h.exists(h.folder(1)))
+    #expect(try h.row(2)?.state == .done && h.exists(h.folder(2)))
+    #expect(try h.row(3)?.state == .paused)
+
+    // The reader closed.
+    #expect(try await queue.deleteReadDownloads(mangaID: h.manga.id!) == 1)
+    #expect(try h.row(1) == nil && !h.exists(h.folder(1)))
+    #expect(try h.row(2)?.state == .done)
+}
+
+@Test func raisingTheChapterLimitStartsMoreDownloadsAtOnce() async throws {
+    let h = try Harness(pageCount: 1)
+    for name in ["c1", "c2", "c3"] { h.server.hold("/\(name)/1") }
+    let queue = h.queue(maxConcurrentChapters: 1)
+    try await queue.start()
+    try await queue.enqueue([h.id(0), h.id(1), h.id(2)])
+    try await h.waitFor(0, .downloading)
+    try await Task.sleep(for: .milliseconds(50))
+    #expect(try h.row(1)?.state == .queued && h.row(2)?.state == .queued)
+
+    await queue.setMaxConcurrentChapters(3)
+    #expect(await queue.maxConcurrentChapters == 3)
+    try await h.waitFor(1, .downloading)
+    try await h.waitFor(2, .downloading)
+
+    for name in ["c1", "c2", "c3"] { h.server.release("/\(name)/1") }
+    for index in 0..<3 { try await h.waitFor(index, .done) }
+}
+
+@Test func deleteAllStopsTheQueueAndRemovesEveryFileAndRow() async throws {
+    let h = try Harness(pageCount: 1)
+    let queue = h.queue(maxConcurrentChapters: 2)
+    try await queue.start()
+    try await queue.enqueue([h.id(0), h.id(1)])
+    try await h.waitFor(1, .done)
+    h.server.hold("/c3/1")
+    try await queue.enqueue([h.id(2)])
+    try await h.waitFor(2, .downloading)
+    #expect(h.files.spaceUsed() > 0)
+
+    try await queue.deleteAll()
+    #expect(try allDownloads(h).isEmpty)
+    let left = try FileManager.default.contentsOfDirectory(atPath: h.files.root.path)
+    #expect(left.isEmpty)
+    #expect(h.changes.withLock { $0 }.contains { (change: (Int64, ChapterDownloadRecord.State?)) -> Bool in
+        change.0 == h.id(2) && change.1 == nil
+    })
+
+    // The queue still works afterwards.
+    h.server.release("/c3/1")
+    try await queue.enqueue([h.id(0)])
+    try await h.waitFor(0, .done)
+    #expect(h.exists(h.folder(0)))
 }

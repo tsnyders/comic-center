@@ -7,6 +7,8 @@ public struct TitleRefreshResult: Sendable, Hashable {
     public var added: Int
     /// Chapters the source no longer lists; flagged `isRemoved`, never deleted.
     public var removed: Int
+    /// The new chapters' row ids, in chapter-number order (unnumbered ones last).
+    public var addedChapterIDs: [Int64] = []
 
     public init(added: Int = 0, removed: Int = 0) {
         self.added = added
@@ -77,6 +79,7 @@ extension AppDatabase {
         }
 
         var result = TitleRefreshResult()
+        var inserted: [ChapterRecord] = []
         var matched = Set<Int>()
         for info in incoming {
             var index = indexByID[info.id]
@@ -97,8 +100,12 @@ extension AppDatabase {
                 var chapter = ChapterRecord(mangaID: mangaID, info: info, fetchedAt: date)
                 try chapter.insert(db)
                 result.added += 1
+                inserted.append(chapter)
             }
         }
+        result.addedChapterIDs = inserted
+            .sorted { ($0.number ?? .infinity) < ($1.number ?? .infinity) }
+            .compactMap(\.id)
         if !incoming.isEmpty {
             for (i, chapter) in stored.enumerated() where !matched.contains(i) && !chapter.isRemoved {
                 var removed = chapter

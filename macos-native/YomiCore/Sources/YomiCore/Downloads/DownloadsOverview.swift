@@ -168,13 +168,14 @@ extension AppDatabase {
             .values(in: writer)
     }
 
-    /// A title's finished chapters, for Delete on the Downloaded list.
-    public func downloadedChapterIDs(mangaID: Int64) throws -> [Int64] {
+    /// A title's finished chapters, for Delete on the Downloaded list; with `finishedOnly`
+    /// false every download of it, whatever its state (removing the title from the library).
+    public func downloadedChapterIDs(mangaID: Int64, finishedOnly: Bool = true) throws -> [Int64] {
         try writer.read { db in
             try Int64.fetchAll(db, sql: """
                 SELECT d.chapterID FROM chapter_download d JOIN chapter c ON c.id = d.chapterID
-                WHERE c.mangaID = ? AND d.state = 'done' ORDER BY d.position
-                """, arguments: [mangaID])
+                WHERE c.mangaID = ? AND (d.state = 'done' OR NOT ?) ORDER BY d.position
+                """, arguments: [mangaID, finishedOnly])
         }
     }
 
