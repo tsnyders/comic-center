@@ -19,6 +19,8 @@ final class BrowseModel {
     private(set) var openingID: String?
     /// Why the last open failed.
     var openError: String?
+    /// The URL whose Cloudflare check failed the last page; the failure then offers Verify in Browser.
+    private(set) var siteCheckURL: URL?
 
     init(database: AppDatabase, sourceID: String) {
         self.database = database
@@ -55,6 +57,7 @@ final class BrowseModel {
 
     private func load(_ request: BrowseRequest) async {
         guard let source = OnlineSources.registry[request.sourceID] else {
+            siteCheckURL = nil
             feed.fail(SourceError.unsupported("This source is not available."), for: request)
             return
         }
@@ -66,6 +69,7 @@ final class BrowseModel {
             feed.cancel(request)
         } catch {
             Self.log.error("\(request.sourceID, privacy: .public) page \(request.page) failed: \(String(describing: error), privacy: .public)")
+            siteCheckURL = (error as? SiteCheckRequired).map { $0.url ?? source.baseURL }
             feed.fail(error, for: request)
         }
     }

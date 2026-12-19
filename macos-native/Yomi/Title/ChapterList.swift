@@ -133,6 +133,13 @@ struct ChapterSection: View {
         if !paused.isEmpty {
             Button(Self.label("Resume", paused.count)) { ChapterDownloadEngine.perform(.resume, paused) }
         }
+        let checks = failed.filter { detail.downloads[$0]?.error == SiteCheckRequired.message }
+        if let first = checks.first {
+            let sourceID = page.manga.sourceID
+            VerifyInBrowserButton(url: { await ChapterDownloadEngine.siteCheckURL(chapterID: first, sourceID: sourceID) }) {
+                ChapterDownloadEngine.perform(.retry, checks)
+            }
+        }
         if !failed.isEmpty {
             Button(Self.label("Retry", failed.count)) { ChapterDownloadEngine.perform(.retry, failed) }
         }

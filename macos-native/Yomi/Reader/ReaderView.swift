@@ -105,6 +105,10 @@ private struct ReaderContent: View {
             ReaderMessage(icon: nil, title: model.chapter?.readerTitle ?? "Opening…", message: "Loading pages…")
         case .failed(let message, let canRetry):
             ReaderMessage(icon: .x, title: "Couldn’t open this chapter", message: message) {
+                if canRetry, let url = model.siteCheckURL {
+                    VerifyInBrowserButton(url: { url }) { model.retryChapter() }
+                        .buttonStyle(.glassProminent)
+                }
                 if canRetry {
                     Button("Retry") { model.retryChapter() }
                         .buttonStyle(.glass)

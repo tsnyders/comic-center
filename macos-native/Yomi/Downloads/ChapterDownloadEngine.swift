@@ -22,7 +22,7 @@ enum ChapterDownloadEngine {
         configuration.urlCache = nil
         let queue = DownloadQueue(
             database: database, files: files, sources: OnlineSources.registry,
-            fetch: DownloadQueue.fetch(with: URLSession(configuration: configuration)),
+            fetch: DownloadQueue.fetch(with: URLSession(configuration: configuration), clearance: OnlineSources.clearance),
             maxConcurrentChapters: YomiSettings.chaptersAtOnce,
             onChange: { chapterID, download in
                 guard let download else {
@@ -40,6 +40,13 @@ enum ChapterDownloadEngine {
                 downloadsLog.error("Download queue failed to start: \(String(describing: error), privacy: .public)")
             }
         }
+    }
+
+    /// Verify in Browser for a chapter a site check failed: the URL that failed, else
+    /// (after a relaunch) the source's site.
+    static func siteCheckURL(chapterID: Int64, sourceID: String) async -> URL? {
+        if let url = await queue?.siteCheckURL(chapterID) { return url }
+        return OnlineSources.registry[sourceID]?.baseURL
     }
 
     /// What the title screen's download controls do to chapters.

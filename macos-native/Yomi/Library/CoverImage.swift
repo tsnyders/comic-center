@@ -16,9 +16,9 @@ final class CoverBitmap: @unchecked Sendable {
 }
 
 extension SourceRegistry {
-    /// The app's sources without the browser. Used for names and image headers; loading goes
-    /// through `OnlineSources`.
-    static let app = SourceRegistry([MangaDexSource(), AllMangaSource(), AsuraScansSource()])
+    /// `OnlineSources`' sources without the browser, usable off the main actor. Used for names
+    /// and image headers; loading goes through `OnlineSources.registry`.
+    static let app = SourceRegistry(OnlineSources.sources(browser: nil, clearance: nil, database: nil))
 
     /// The display name of a source id; titles from unmapped Tachiyomi sources have none.
     static func name(of sourceID: String) -> String {
@@ -27,7 +27,8 @@ extension SourceRegistry {
 }
 
 /// Covers for the whole app: memory cache → disk cache (Caches/Yomi/covers) → download
-/// with the source's image headers, at most six at a time. Decoding happens off the main
+/// with the source's image headers (and the Cloudflare cookie for hosts that passed a site
+/// check), at most six at a time. Decoding happens off the main
 /// actor and downsamples to a grid-sized thumbnail, so memory stays bounded however
 /// large the library is.
 final class CoverPipeline: Sendable {
@@ -43,7 +44,10 @@ final class CoverPipeline: Sendable {
 
     private init() {
         let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-        store = CoverStore(directory: caches.appending(path: "Yomi/covers", directoryHint: .isDirectory))
+        store = CoverStore(directory: caches.appending(path: "Yomi/covers", directoryHint: .isDirectory)) { request in
+            let clearance = await OnlineSources.clearance
+            return try await CoverStore.fetch(with: .shared, clearance: clearance)(request)
+        }
         // The store trims itself as it writes; this catches a cache left over the cap.
         Task.detached(priority: .background) { [store] in try? store.trim() }
     }

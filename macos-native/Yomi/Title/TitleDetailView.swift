@@ -53,7 +53,7 @@ private struct TitleDetailScreen: View {
         if let page = detail.page {
             VStack(alignment: .leading, spacing: 16) {
                 if let error = detail.refreshError {
-                    RefreshErrorBanner(message: error) { detail.refresh() }
+                    RefreshErrorBanner(message: error, siteCheckURL: detail.siteCheckURL) { detail.refresh() }
                 }
                 TitleHeader(page: page, detail: detail, read: read)
                 ChapterSection(page: page, detail: detail, read: read)
@@ -149,6 +149,7 @@ extension MangaRecord.ReadingMode {
 /// A failed refresh: the reason and Retry. The stored page stays usable underneath.
 private struct RefreshErrorBanner: View {
     let message: String
+    let siteCheckURL: URL?
     let retry: () -> Void
 
     var body: some View {
@@ -161,6 +162,10 @@ private struct RefreshErrorBanner: View {
                 .lineLimit(2)
                 .textSelection(.enabled)
             Spacer(minLength: 8)
+            if let siteCheckURL {
+                VerifyInBrowserButton(url: { siteCheckURL }, retry: retry)
+                    .buttonStyle(.glassProminent)
+            }
             Button("Retry", action: retry)
                 .buttonStyle(.glass)
         }

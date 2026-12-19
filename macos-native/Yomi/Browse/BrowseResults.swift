@@ -15,7 +15,9 @@ struct BrowseResults: View {
                 .frame(maxWidth: .infinity, minHeight: 320)
         } else {
             grid(feed.items)
-            BrowseFooter(phase: feed.phase, listing: feed.listing, loadMore: { model.loadMore() }, retry: { model.retry() })
+            BrowseFooter(
+                phase: feed.phase, listing: feed.listing, siteCheckURL: model.siteCheckURL,
+                loadMore: { model.loadMore() }, retry: { model.retry() })
         }
     }
 
@@ -28,6 +30,10 @@ struct BrowseResults: View {
                 .foregroundStyle(YomiTheme.Palette.text2.color)
         case .failed(let message):
             EmptyStateView(icon: .cloud, title: "Couldn’t load \(feed.listing.noun)", message: message) {
+                if let url = model.siteCheckURL {
+                    VerifyInBrowserButton(url: { url }) { model.retry() }
+                        .buttonStyle(.glassProminent)
+                }
                 Button("Retry") { model.retry() }
                     .buttonStyle(.glass)
             }
@@ -69,6 +75,7 @@ struct BrowseResults: View {
 private struct BrowseFooter: View {
     let phase: BrowseFeed.Phase
     let listing: BrowseListing
+    let siteCheckURL: URL?
     let loadMore: () -> Void
     let retry: () -> Void
 
@@ -85,6 +92,10 @@ private struct BrowseFooter: View {
                         .foregroundStyle(YomiTheme.Palette.text2.color)
                         .lineLimit(2)
                         .textSelection(.enabled)
+                    if let siteCheckURL {
+                        VerifyInBrowserButton(url: { siteCheckURL }, retry: retry)
+                            .buttonStyle(.glassProminent)
+                    }
                     Button("Retry", action: retry)
                         .buttonStyle(.glass)
                 }

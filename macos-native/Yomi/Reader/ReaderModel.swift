@@ -38,6 +38,8 @@ final class ReaderModel {
     private(set) var chapter: ChapterRecord?
     private(set) var phase: Phase = .loading
     private(set) var urls: [URL] = []
+    /// The URL whose Cloudflare check failed the page list; the failure then offers Verify in Browser.
+    private(set) var siteCheckURL: URL?
     /// Pages near the current one; the rest are dropped to bound memory.
     private(set) var pages: [Int: PageState] = [:]
     /// Width over height of every page decoded so far, so the strip keeps its layout
@@ -177,6 +179,7 @@ final class ReaderModel {
         aspects = [:]
         page = 0
         showsEndPrompt = false
+        siteCheckURL = nil
         phase = .loading
         onChapterChange(id)
         readerLog.info("Opening chapter \(id) (\(chapter.readerTitle, privacy: .public)) of title \(self.mangaID)")
@@ -222,6 +225,7 @@ final class ReaderModel {
         } catch {
             guard !Task.isCancelled, !(error is CancellationError) else { return }
             readerLog.error("Chapter \(chapter.id ?? -1) pages failed: \(String(describing: error), privacy: .public)")
+            siteCheckURL = (error as? SiteCheckRequired).flatMap { $0.url ?? source?.baseURL }
             phase = .failed(Self.message(for: error), canRetry: true)
         }
     }
@@ -271,6 +275,13 @@ final class ReaderModel {
         guard phase == .ready, !layout.isPaged, let first = visible.min() else { return }
         page = first
         pageChanged(finished: visible.contains(urls.count - 1))
+    }
+
+    /// After Verify in Browser: every page a site check failed loads again.
+    func retrySiteCheckPages() {
+        for (index, state) in pages {
+            if case .failed(SiteCheckRequired.message) = state { retryPage(index) }
+        }
     }
 
     func retryPage(_ index: Int) {

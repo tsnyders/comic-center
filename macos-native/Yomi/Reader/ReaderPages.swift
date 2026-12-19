@@ -96,7 +96,9 @@ private struct PageCell: View {
                 .scaledToFit()
                 .accessibilityLabel("Page \(index + 1)")
         case .failed(let message):
-            PageProblem(index: index, message: message) { model.retryPage(index) }
+            PageProblem(index: index, message: message, url: model.urls[index], retrySiteCheck: { model.retrySiteCheckPages() }) {
+                model.retryPage(index)
+            }
         case .loading, nil:
             VStack(spacing: 10) {
                 ProgressView()
@@ -113,6 +115,8 @@ private struct PageCell: View {
 private struct PageProblem: View {
     let index: Int
     let message: String
+    let url: URL
+    let retrySiteCheck: () -> Void
     let retry: () -> Void
 
     var body: some View {
@@ -125,6 +129,10 @@ private struct PageProblem: View {
                 .foregroundStyle(.white.opacity(0.65))
                 .multilineTextAlignment(.center)
                 .frame(maxWidth: 320)
+            if message == SiteCheckRequired.message {
+                VerifyInBrowserButton(url: { url }, retry: retrySiteCheck)
+                    .buttonStyle(.glassProminent)
+            }
             Button("Retry", action: retry)
                 .buttonStyle(.glass)
         }

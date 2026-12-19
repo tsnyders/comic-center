@@ -20,7 +20,8 @@ struct PageDecodeError: LocalizedError {
 }
 
 /// Reads downloaded pages from disk (file URLs), or downloads them, and decodes them. Downloads go through a small URL cache
-/// (Caches/Yomi/pages), at most four at a time, with the source's image headers. Pages
+/// (Caches/Yomi/pages), at most four at a time, with the source's image headers and the
+/// Cloudflare cookie for hosts that passed a site check. Pages
 /// decode off the main actor straight to screen size, so a 4000 px scan never sits in
 /// memory at full size; the reader keeps only the pages around the one on screen.
 enum PageLoader {
@@ -43,7 +44,11 @@ enum PageLoader {
     private static let downloader: PageDownloader = {
         let configuration = URLSessionConfiguration.default
         configuration.urlCache = cache
-        return PageDownloader(maxConcurrentDownloads: 4, session: URLSession(configuration: configuration))
+        let session = URLSession(configuration: configuration)
+        return PageDownloader(maxConcurrentDownloads: 4) { request in
+            let clearance = await OnlineSources.clearance
+            return try await CoverStore.fetch(with: session, clearance: clearance)(request)
+        }
     }()
 
     @concurrent

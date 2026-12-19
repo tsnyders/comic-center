@@ -2,18 +2,26 @@ import YomiCore
 
 /// The sources the reader and Browse load from. They share one in-app browser: AllManga lists
 /// its pages only inside a web page, and a Cloudflare check on any of them is
-/// passed there once (in a panel if it does not clear by itself), then its cookie is reused.
+/// passed there once (in a panel if it does not clear by itself), then its cookie is reused,
+/// by page requests and by image downloads (covers, reader pages, chapter downloads) alike.
 @MainActor
 enum OnlineSources {
     /// MangaDex: Browse opens on it.
     nonisolated static let defaultID = "mangadex_en_v5"
     static let browser = WebBrowser()
+    /// Cloudflare cookies per host; Verify in Browser (`clearance.verify`) earns them on request.
+    static let clearance = CloudflareClearance(browser: browser)
     /// The library database, set by AppModel before the registry is first used, so MangaDex
     /// reads the preferences edited in Settings > Sources.
     static var database: AppDatabase?
-    static let registry: SourceRegistry = {
-        let clearance = CloudflareClearance(browser: browser)
-        return SourceRegistry([
+    static let registry = SourceRegistry(sources(browser: browser, clearance: clearance, database: database))
+
+    /// Every source the app has, in Browse's order: register a new source here only.
+    /// Without a browser and clearance they still answer names and image headers.
+    nonisolated static func sources(
+        browser: WebBrowser?, clearance: CloudflareClearance?, database: AppDatabase?
+    ) -> [any MangaSource] {
+        [
             MangaDexSource(database: database),
             AllMangaSource(browser: browser, clearance: clearance),
             AsuraScansSource(clearance: clearance),
@@ -21,6 +29,6 @@ enum OnlineSources {
             MangaTaroSource(clearance: clearance),
             MangaPillSource(clearance: clearance),
             MangaThemesiaSource(site: .thunderScans, clearance: clearance),
-        ])
-    }()
+        ]
+    }
 }

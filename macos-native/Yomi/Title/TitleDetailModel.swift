@@ -17,6 +17,8 @@ final class TitleDetailModel {
     private(set) var isRefreshing = false
     /// Why the last refresh failed; shown in a banner with Retry.
     private(set) var refreshError: String?
+    /// The URL whose Cloudflare check failed the last refresh; the banner then offers Verify in Browser.
+    private(set) var siteCheckURL: URL?
     /// This title's downloads by chapter id, kept live (page progress included).
     private(set) var downloads: [Int64: ChapterDownloadRecord] = [:]
     /// "Downloading 2 of 5 · 37%"; nil while nothing of this title is queued or downloading.
@@ -77,12 +79,14 @@ final class TitleDetailModel {
         guard canRefresh, !isRefreshing else { return }
         isRefreshing = true
         refreshError = nil
-        let database = database, mangaID = mangaID
+        siteCheckURL = nil
+        let database = database, mangaID = mangaID, source = page.flatMap { OnlineSources.registry[$0.manga.sourceID] }
         Task {
             do {
                 try await database.refreshTitle(mangaID: mangaID, sources: OnlineSources.registry)
             } catch {
                 refreshError = (error as? LocalizedError)?.errorDescription ?? error.localizedDescription
+                siteCheckURL = (error as? SiteCheckRequired).flatMap { $0.url ?? source?.baseURL }
             }
             isRefreshing = false
         }

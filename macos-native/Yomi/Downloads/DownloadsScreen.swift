@@ -304,6 +304,20 @@ private struct DownloadQueueRow: View {
 
     private var download: ChapterDownloadRecord { item.download }
 
+    /// Failed on a Cloudflare check: Verify in Browser, then retry every chapter of the title that failed the same way.
+    private var needsSiteCheck: Bool { Self.needsSiteCheck(download) }
+
+    private static func needsSiteCheck(_ download: ChapterDownloadRecord) -> Bool {
+        download.state == .failed && download.error == SiteCheckRequired.message
+    }
+
+    private var verifyButton: some View {
+        let ids = group.items.filter { (other: DownloadQueueItem) in Self.needsSiteCheck(other.download) }.map(\DownloadQueueItem.id)
+        return VerifyInBrowserButton(
+            url: { await ChapterDownloadEngine.siteCheckURL(chapterID: item.id, sourceID: item.sourceID) },
+            retry: { ChapterDownloadEngine.perform(.retry, ids) })
+    }
+
     private var status: String {
         switch download.state {
         case .done: "Downloaded · \(download.bytes.formatted(.byteCount(style: .file)))"
@@ -328,6 +342,11 @@ private struct DownloadQueueRow: View {
                     .help(status)
             }
             Spacer(minLength: 12)
+            if needsSiteCheck {
+                verifyButton
+                    .buttonStyle(.glass)
+                    .controlSize(.small)
+            }
             if download.state == .downloading || download.state == .paused, download.pagesTotal > 0 {
                 ProgressBar(value: download.progress)
                     .frame(width: 120)
@@ -372,6 +391,7 @@ private struct DownloadQueueRow: View {
         case .paused:
             Button("Resume") { ChapterDownloadEngine.perform(.resume, [item.id]) }
         case .failed:
+            if needsSiteCheck { verifyButton }
             Button("Retry") { ChapterDownloadEngine.perform(.retry, [item.id]) }
         case .done:
             EmptyView()
