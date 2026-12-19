@@ -140,7 +140,7 @@ private final class Harness: Sendable {
     try AppDatabase.migrator.migrate(queue, upTo: "v4")
     #expect(try queue.read { try $0.tableExists("chapter_download") } == false)
     let db = try AppDatabase(queue)
-    #expect(try queue.read { try AppDatabase.migrator.appliedIdentifiers($0) }.contains("v5"))
+    #expect(try queue.read { try AppDatabase.migrator.appliedIdentifiers($0) }.isSuperset(of: ["v5", "v6"]))
 
     let chapterID = try db.writer.write { db in
         var manga = MangaRecord(sourceID: "s", sourceMangaID: "m", title: "T")
@@ -456,4 +456,113 @@ private func row(_ id: Int64, _ state: ChapterDownloadRecord.State, position: In
     var values = h.db.chapterDownloads(mangaID: h.manga.id!).makeAsyncIterator()
     let first = try await values.next()
     #expect(first?.map(\.chapterID) == [h.id(1), h.id(0)])
+}
+
+// MARK: Downloads screen
+
+/// Adds a second title with one chapter "x1"; returns the chapter.
+private func addOtherTitle(_ h: Harness, title: String = "Another", inLibrary: Bool = false) async throws -> ChapterRecord {
+    try await h.db.writer.write { (db: Database) -> ChapterRecord in
+        var manga = MangaRecord(sourceID: "pages_en", sourceMangaID: "title-\(title)", title: title)
+        manga.inLibrary = inLibrary
+        try manga.insert(db)
+        var chapter = ChapterRecord(mangaID: manga.id!, sourceChapterID: "x1", title: "x1", number: 1)
+        try chapter.insert(db)
+        return chapter
+    }
+}
+
+@Test func overviewListsTheQueueAcrossTitlesAndSpacePerTitle() async throws {
+    let h = try Harness()
+    let other = try await addOtherTitle(h)
+    try await h.db.writer.write { (db: Database) in
+        try row(h.id(0), .done, position: 1, done: 5, total: 5).with(bytes: 500).insert(db)
+        try row(other.id!, .downloading, position: 2, done: 1, total: 4).with(bytes: 40).insert(db)
+        try row(h.id(1), .queued, position: 3).insert(db)
+        try row(h.id(2), .done, position: 4, done: 5, total: 5).with(bytes: 300).insert(db)
+    }
+    var values = h.db.downloadsOverview().makeAsyncIterator()
+    let overview = try #require(try await values.next())
+    #expect(overview.queue.map(\DownloadQueueItem.id) == [h.id(0), other.id!, h.id(1), h.id(2)])
+    let first = try #require(overview.queue.first)
+    #expect(first.mangaID == h.manga.id && first.mangaTitle == "Title" && first.sourceID == "pages_en")
+    #expect(first.chapterTitle == "c1" && first.chapterNumber == 1 && first.download.bytes == 500)
+    #expect(overview.activeCount == 2)
+    #expect(overview.totalBytes == 840)
+    // Only finished chapters count on the Downloaded list.
+    #expect(overview.titles.count == 1)
+    let title = try #require(overview.titles.first)
+    #expect(title.id == h.manga.id && title.title == "Title" && title.chapterCount == 2 && title.bytes == 800)
+    #expect(try h.db.downloadedChapterIDs(mangaID: h.manga.id!) == [h.id(0), h.id(2)])
+    #expect(try h.db.downloadedChapterIDs(mangaID: other.mangaID).isEmpty)
+
+    // Clear Finished hides done rows from the queue only.
+    try await h.db.clearFinishedDownloads()
+    let cleared = try #require(try await values.next())
+    #expect(cleared.queue.map(\DownloadQueueItem.id) == [other.id!, h.id(1)])
+    #expect(cleared.titles == overview.titles && cleared.totalBytes == 840)
+    #expect(try h.row(0)?.state == .done)
+}
+
+@Test func reorderSwapsPlacesWithinTheGroupAndTheQueueFollowsIt() async throws {
+    let h = try Harness(pageCount: 1)
+    let other = try await addOtherTitle(h)
+    try await h.db.writer.write { (db: Database) in
+        try row(h.id(0), .queued, position: 1).insert(db)
+        try row(other.id!, .queued, position: 2).insert(db)
+        try row(h.id(1), .queued, position: 3).insert(db)
+        try row(h.id(2), .queued, position: 4).insert(db)
+    }
+    let queue = h.queue()
+    // This title's chapters, last first: they take its places 1, 3, 4; the other title keeps 2.
+    try await queue.reorder([h.id(2), h.id(1), h.id(0), 999])
+    let positions: [Int64?] = try [h.row(2)?.position, h.row(1)?.position, h.row(0)?.position]
+    #expect(positions == [1, 3, 4])
+    #expect(try h.db.chapterDownload(chapterID: other.id!)?.position == 2)
+
+    try await queue.start()
+    try await h.waitFor(0, .done)
+    #expect(h.source.listCalls.withLock { $0 } == ["c3", "x1", "c2", "c1"])
+}
+
+@Test func badgeObservationsCountActiveDownloadsAndTitlesWithDownloads() async throws {
+    let h = try Harness()
+    let other = try await addOtherTitle(h)
+    var counts = h.db.activeDownloadCount().makeAsyncIterator()
+    var titles = h.db.downloadedMangaIDs().makeAsyncIterator()
+    #expect(try await counts.next() == 0)
+    #expect(try await titles.next() == Set<Int64>())
+
+    try await h.db.writer.write { (db: Database) in
+        try row(h.id(0), .queued, position: 1).insert(db)
+        try row(h.id(1), .downloading, position: 2).insert(db)
+        try row(h.id(2), .paused, position: 3).insert(db)
+        try row(other.id!, .done, position: 4).insert(db)
+    }
+    #expect(try await counts.next() == 2)
+    #expect(try await titles.next() == [other.mangaID])
+}
+
+@Test func libraryDownloadedFilterKeepsTitlesWithAFinishedChapter() async throws {
+    let h = try Harness()
+    _ = try await addOtherTitle(h, title: "Another", inLibrary: true)
+    try await h.db.writer.write { (db: Database) in
+        try db.execute(sql: "UPDATE manga SET inLibrary = 1 WHERE id = ?", arguments: [h.manga.id!])
+        try row(h.id(0), .queued, position: 1).insert(db)
+    }
+    let query = LibraryQuery(downloadedOnly: true)
+    #expect(try h.db.libraryPage(query).items.isEmpty)
+    #expect(try h.db.libraryPage(LibraryQuery()).items.count == 2)
+    try await h.db.writer.write { (db: Database) in
+        try db.execute(sql: "UPDATE chapter_download SET state = 'done' WHERE chapterID = ?", arguments: [h.id(0)])
+    }
+    #expect(try h.db.libraryPage(query).items.map(\LibraryEntry.title) == ["Title"])
+}
+
+private extension ChapterDownloadRecord {
+    func with(bytes: Int64) -> ChapterDownloadRecord {
+        var copy = self
+        copy.bytes = bytes
+        return copy
+    }
 }

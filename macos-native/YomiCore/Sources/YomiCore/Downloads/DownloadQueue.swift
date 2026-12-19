@@ -152,6 +152,25 @@ public actor DownloadQueue {
         }
     }
 
+    /// Puts these downloads in this order, in the places in line they already hold, so the
+    /// rest of the line keeps its order: reordering one title's chapters leaves other titles'
+    /// chapters where they were. Unknown ids are ignored.
+    public func reorder(_ chapterIDs: [Int64]) async throws {
+        try await database.writer.write { db in
+            var seen = Set<Int64>()
+            let ids = chapterIDs.filter { seen.insert($0).inserted }
+            let rows = try ChapterDownloadRecord.fetchAll(db, keys: ids)
+            let byID = Dictionary(uniqueKeysWithValues: rows.map { ($0.chapterID, $0) })
+            let ordered = ids.compactMap { byID[$0] }
+            let positions = rows.map(\.position).sorted()
+            for (row, position) in zip(ordered, positions) where row.position != position {
+                try db.execute(
+                    sql: "UPDATE chapter_download SET position = ? WHERE chapterID = ?", arguments: [position, row.chapterID])
+            }
+        }
+        pump()
+    }
+
     @discardableResult
     private func requeue(_ chapterIDs: [Int64], from states: Set<ChapterDownloadRecord.State>, addingNew date: Date?) async throws -> Int {
         let queued = try await database.writer.write { db in

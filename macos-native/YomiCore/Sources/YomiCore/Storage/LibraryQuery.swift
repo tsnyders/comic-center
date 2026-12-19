@@ -34,13 +34,19 @@ public struct LibraryQuery: Sendable, Hashable {
     public var categoryID: Int64?
     public var sort: LibrarySort
     public var unreadOnly: Bool
+    /// Only titles with at least one finished chapter download.
+    public var downloadedOnly: Bool
     /// Case-insensitive substring of the title; blank means no search.
     public var search: String
 
-    public init(categoryID: Int64? = nil, sort: LibrarySort = .title, unreadOnly: Bool = false, search: String = "") {
+    public init(
+        categoryID: Int64? = nil, sort: LibrarySort = .title, unreadOnly: Bool = false, downloadedOnly: Bool = false,
+        search: String = ""
+    ) {
         self.categoryID = categoryID
         self.sort = sort
         self.unreadOnly = unreadOnly
+        self.downloadedOnly = downloadedOnly
         self.search = search
     }
 }
@@ -128,6 +134,14 @@ extension AppDatabase {
         }
         if query.unreadOnly {
             conditions.append("EXISTS (SELECT 1 FROM chapter c WHERE c.mangaID = m.id AND c.isRead = 0 AND c.isRemoved = 0)")
+        }
+        // Only this filter reads chapter_download, so without it download progress does not
+        // refetch the library.
+        if query.downloadedOnly {
+            conditions.append("""
+                EXISTS (SELECT 1 FROM chapter c JOIN chapter_download d ON d.chapterID = c.id
+                        WHERE c.mangaID = m.id AND d.state = 'done')
+                """)
         }
         let order = switch query.sort {
         case .title: "m.title COLLATE NOCASE, m.id"

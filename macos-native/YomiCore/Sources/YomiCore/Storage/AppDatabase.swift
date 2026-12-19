@@ -121,6 +121,12 @@ public final class AppDatabase: Sendable {
             try db.create(
                 index: "chapter_download_on_state_position", on: "chapter_download", columns: ["state", "position"])
         }
+        migrator.registerMigration("v6") { db in
+            // Clear Finished on the Downloads screen hides done rows from the queue; the files stay.
+            try db.alter(table: "chapter_download") { t in
+                t.add(column: "isCleared", .boolean).notNull().defaults(to: false)
+            }
+        }
         return migrator
     }
 }
