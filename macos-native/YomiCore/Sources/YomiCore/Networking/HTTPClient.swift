@@ -35,7 +35,7 @@ public struct HTTPClient: Sendable {
     }
 
     /// Sends with `session`; anything but an HTTP answer throws.
-    static func transport(_ session: URLSession) -> Transport {
+    public static func transport(_ session: URLSession) -> Transport {
         { request in
             let (data, response) = try await session.data(for: request)
             guard let http = response as? HTTPURLResponse else {

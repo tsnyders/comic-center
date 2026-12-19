@@ -27,6 +27,9 @@ final class AppModel {
     private(set) var isBackingUp = false
     var backupError: String?
 
+    /// The Google Drive account backups go to (Settings › Backups).
+    let drive = DriveConnection()
+
     /// The running or last Update Library: progress, new chapters, skipped titles, failures.
     private(set) var libraryUpdate: LibraryUpdateProgress?
     private(set) var isUpdatingLibrary = false

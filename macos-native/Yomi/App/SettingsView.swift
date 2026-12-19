@@ -16,6 +16,7 @@ struct SettingsView: View {
             Tab("Library", image: YomiIcon.folder.rawValue) { LibrarySettingsPane() }
             Tab("Downloads", image: YomiIcon.download.rawValue) { DownloadSettingsPane() }
             Tab("Sources", image: YomiIcon.cloud.rawValue) { SourcesSettingsPane() }
+            Tab("Backups", image: YomiIcon.clock.rawValue) { BackupSettingsPane() }
         }
         .frame(width: 640)
     }
