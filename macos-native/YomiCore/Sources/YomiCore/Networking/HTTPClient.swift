@@ -31,13 +31,34 @@ public struct HTTPClient: Sendable {
         session: URLSession = .shared, limiter: RateLimiter? = nil, userAgent: String? = nil,
         clearance: CloudflareClearance? = nil
     ) {
-        self.init(limiter: limiter, userAgent: userAgent, clearance: clearance) { request in
+        self.init(limiter: limiter, userAgent: userAgent, clearance: clearance, transport: Self.transport(session))
+    }
+
+    /// Sends with `session`; anything but an HTTP answer throws.
+    static func transport(_ session: URLSession) -> Transport {
+        { request in
             let (data, response) = try await session.data(for: request)
             guard let http = response as? HTTPURLResponse else {
                 throw URLError(.badServerResponse)
             }
             return (data, http)
         }
+    }
+
+    /// An image download (covers, reader pages, chapter downloads): the clearance cookie and
+    /// browser user agent when the host has one. A Cloudflare check throws `SiteCheckRequired`
+    /// without opening the browser (the app offers Verify in Browser); other non-2xx answers
+    /// throw `HTTPStatusError`.
+    static func image(
+        _ request: URLRequest, clearance: CloudflareClearance?, transport: Transport
+    ) async throws -> (Data, HTTPURLResponse) {
+        let request = await clearance?.authorize(request) ?? request
+        let (data, response) = try await transport(request)
+        if Cloudflare.isChallenge(response, body: data) { throw SiteCheckRequired(url: request.url, underlying: nil) }
+        guard (200..<300).contains(response.statusCode) else {
+            throw HTTPStatusError(status: response.statusCode, url: request.url)
+        }
+        return (data, response)
     }
 
     public init(
@@ -66,16 +87,14 @@ public struct HTTPClient: Sendable {
         if let userAgent, request.value(forHTTPHeaderField: "User-Agent") == nil {
             request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
         }
-        if let clearance, let url = request.url, let cookie = await clearance.cookie(for: url) {
-            Self.apply(cookie, clearance, to: &request)
-        }
+        if let clearance { request = await clearance.authorize(request) }
         let (data, response) = try await sendRetrying(request)
         guard Cloudflare.isChallenge(response, body: data) else { return (data, response) }
         guard let clearance, let url = request.url else {
             throw SiteCheckRequired(url: request.url, underlying: nil)
         }
         do {
-            if let cookie = try await clearance.solve(url) { Self.apply(cookie, clearance, to: &request) }
+            if let cookie = try await clearance.solve(url) { clearance.apply(cookie, to: &request) }
         } catch {
             throw SiteCheckRequired(url: url, underlying: error)
         }
@@ -85,12 +104,6 @@ public struct HTTPClient: Sendable {
             throw SiteCheckRequired(url: url, underlying: nil)
         }
         return retried
-    }
-
-    /// Clearance cookies only work with the user agent that earned them.
-    private static func apply(_ cookie: String, _ clearance: CloudflareClearance, to request: inout URLRequest) {
-        request.setValue(cookie, forHTTPHeaderField: "Cookie")
-        request.setValue(clearance.userAgent, forHTTPHeaderField: "User-Agent")
     }
 
     private func sendRetrying(_ request: URLRequest) async throws -> (Data, HTTPURLResponse) {

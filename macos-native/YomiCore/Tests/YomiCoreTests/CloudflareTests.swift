@@ -99,3 +99,46 @@ private func guarded(_ seen: Locked<[URLRequest]>, cookie: String = "cf_clearanc
     await #expect(throws: SiteCheckRequired.self) { try await staleClient.data(for: URLRequest(url: url)) }
     #expect(await stale.cookie(for: url) == nil)
 }
+
+@Test func imageRequestsCarryTheClearanceOfTheirHostOrParentDomain() async throws {
+    let browser = ClearingBrowser()
+    let clearance = CloudflareClearance(browser: browser, interactive: false)
+    #expect(await clearance.timeout == .seconds(90))
+    let seen = Locked<[URLRequest]>([])
+    let transport = guarded(seen)
+    let page = try #require(URL(string: "https://cdn.madara.example/1.webp"))
+    var request = URLRequest(url: page)
+    request.setValue("Source/1.0", forHTTPHeaderField: "User-Agent")
+    request.setValue("https://madara.example/", forHTTPHeaderField: "Referer")
+
+    // No clearance yet: the check fails at once, without the browser, for Verify in Browser.
+    do {
+        _ = try await HTTPClient.image(request, clearance: clearance, transport: transport)
+        Issue.record("expected SiteCheckRequired")
+    } catch let error as SiteCheckRequired {
+        #expect(error.url == page)
+        #expect(error.errorDescription == SiteCheckRequired.message)
+    }
+    #expect(browser.calls.isEmpty)
+
+    // Verify in Browser shows the panel even on a background clearance; the site's cookie
+    // then covers its image host, with the browser's user agent and the source's other headers.
+    try await clearance.verify(try #require(URL(string: "https://madara.example/manga/x")))
+    #expect(browser.calls.map { (call: (URL, Bool)) -> Bool in call.1 } == [true])
+    let (data, _) = try await HTTPClient.image(request, clearance: clearance, transport: transport)
+    #expect(data == Data("ok".utf8))
+    let sent = try #require(seen.withLock { $0.last })
+    #expect(sent.value(forHTTPHeaderField: "Cookie") == "cf_clearance=abc")
+    #expect(sent.value(forHTTPHeaderField: "User-Agent") == "ClearingBrowser/1.0")
+    #expect(sent.value(forHTTPHeaderField: "Referer") == "https://madara.example/")
+
+    // Other hosts get nothing; a plain non-2xx is an HTTP error, not a site check.
+    let other = await clearance.authorize(URLRequest(url: try #require(URL(string: "https://example.org/a.jpg"))))
+    #expect(other.value(forHTTPHeaderField: "Cookie") == nil)
+    let notFound: HTTPClient.Transport = { request in
+        (Data(), try #require(HTTPURLResponse(url: request.url!, statusCode: 404, httpVersion: nil, headerFields: nil)))
+    }
+    await #expect(throws: HTTPStatusError(status: 404, url: page)) {
+        _ = try await HTTPClient.image(request, clearance: clearance, transport: notFound)
+    }
+}

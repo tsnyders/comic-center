@@ -75,16 +75,11 @@ public final class CoverStore: Sendable {
             fetch: Self.fetch(with: session))
     }
 
-    /// Downloads with `session`; a non-2xx answer throws `HTTPStatusError`.
-    static func fetch(with session: URLSession) -> Fetch {
-        { request in
-            let (data, response) = try await session.data(for: request)
-            guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
-            guard (200..<300).contains(http.statusCode) else {
-                throw HTTPStatusError(status: http.statusCode, url: request.url)
-            }
-            return data
-        }
+    /// Downloads with `session`, with `clearance`'s cookie for hosts that have one; a
+    /// Cloudflare check throws `SiteCheckRequired`, another non-2xx answer `HTTPStatusError`.
+    public static func fetch(with session: URLSession, clearance: CloudflareClearance? = nil) -> Fetch {
+        let transport = HTTPClient.transport(session)
+        return { request in try await HTTPClient.image(request, clearance: clearance, transport: transport).0 }
     }
 
     public init(

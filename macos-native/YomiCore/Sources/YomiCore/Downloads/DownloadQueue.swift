@@ -42,6 +42,7 @@ public actor DownloadQueue {
     public private(set) var maxConcurrentChapters: Int
     private let onChange: StateChange
     private var running: [Int64: Task<Void, Never>] = [:]
+    private var siteChecks: [Int64: URL] = [:]
     private var started = false
 
     public init(
@@ -59,16 +60,20 @@ public actor DownloadQueue {
         self.onChange = onChange
     }
 
-    /// Downloads with `session`; a non-2xx answer throws `HTTPStatusError`.
-    public static func fetch(with session: URLSession) -> Fetch {
-        { request in
-            let (data, response) = try await session.data(for: request)
-            guard let http = response as? HTTPURLResponse else { throw URLError(.badServerResponse) }
-            guard (200..<300).contains(http.statusCode) else {
-                throw HTTPStatusError(status: http.statusCode, url: request.url)
-            }
-            return (data, http.value(forHTTPHeaderField: "Content-Type"))
+    /// Downloads with `session`, with `clearance`'s cookie for hosts that have one; a
+    /// Cloudflare check throws `SiteCheckRequired`, another non-2xx answer `HTTPStatusError`.
+    public static func fetch(with session: URLSession, clearance: CloudflareClearance? = nil) -> Fetch {
+        let transport = HTTPClient.transport(session)
+        return { request in
+            let (data, response) = try await HTTPClient.image(request, clearance: clearance, transport: transport)
+            return (data, response.value(forHTTPHeaderField: "Content-Type"))
         }
+    }
+
+    /// The URL whose site check failed this chapter's last download, for Verify in Browser.
+    /// Kept in memory only: after a relaunch the app falls back to the source's site.
+    public func siteCheckURL(_ chapterID: Int64) -> URL? {
+        siteChecks[chapterID]
     }
 
     /// Puts chapters a quit interrupted back in line, then starts downloading.
@@ -285,6 +290,7 @@ public actor DownloadQueue {
             // Cancelled: pause or delete already set the row.
             guard !Task.isCancelled, !(error is CancellationError) else { return }
             let message = (error as? LocalizedError)?.errorDescription ?? String(describing: error)
+            siteChecks[id] = (error as? SiteCheckRequired)?.url
             try? await update(id) { $0.state = .failed; $0.error = message }
         }
     }

@@ -46,6 +46,7 @@ private final class PageServer: Sendable {
         var held: Set<String> = []
         var failures: [String: Int] = [:]
         var garbled: Set<String> = []
+        var checks: Set<String> = []
     }
     let state = Mutex(State())
 
@@ -55,6 +56,8 @@ private final class PageServer: Sendable {
     /// The next `times` requests for `path` answer HTTP 500.
     func fail(_ path: String, times: Int = 1) { state.withLock { $0.failures[path] = times } }
     func garble(_ path: String) { state.withLock { _ = $0.garbled.insert(path) } }
+    /// Requests for `path` hit a Cloudflare check.
+    func check(_ path: String) { state.withLock { _ = $0.checks.insert(path) } }
     func count(_ path: String) -> Int { requests.count { $0.url?.path == path } }
 
     var fetch: DownloadQueue.Fetch {
@@ -70,6 +73,7 @@ private final class PageServer: Sendable {
                 return true
             }
             if failing { throw HTTPStatusError(status: 500, url: request.url) }
+            if self.state.withLock({ $0.checks.contains(path) }) { throw SiteCheckRequired(url: request.url, underlying: nil) }
             if self.state.withLock({ $0.garbled.contains(path) }) {
                 return (Data("<html>Just a moment...</html>".utf8), "text/html")
             }
@@ -252,6 +256,18 @@ private final class Harness: Sendable {
     try await queue.retry([h.id(0)])
     try await h.waitFor(0, .done)
     #expect(try h.row(0)?.error == nil)
+}
+
+@Test func siteCheckFailureKeepsTheURLForVerifyInBrowser() async throws {
+    let h = try Harness()
+    let queue = h.queue()
+    try await queue.start()
+    h.server.check("/c1/3")
+    try await queue.enqueue([h.id(0)])
+    try await h.waitFor(0, .failed)
+    #expect(try h.row(0)?.error == SiteCheckRequired.message)
+    #expect(await queue.siteCheckURL(h.id(0)) == URL(string: "https://img.example/c1/3"))
+    #expect(await queue.siteCheckURL(h.id(1)) == nil)
 }
 
 @Test func restartPutsAnInterruptedDownloadBackInLine() async throws {
