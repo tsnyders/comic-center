@@ -114,10 +114,10 @@ extension ChapterRecord {
 }
 
 extension MangaRecord {
-    /// Asura Scans publishes long-strip manhwa: vertical. Other sources default to
+    /// Asura Scans and WEBTOON publish long strips: vertical. Other sources default to
     /// right to left, as manga is read.
     public var defaultReadingMode: ReadingMode {
-        sourceID == "asurascans_en" ? .vertical : .rightToLeft
+        ["asurascans_en", "webtoons_en"].contains(sourceID) ? .vertical : .rightToLeft
     }
 
     /// The direction the reader uses.

@@ -1,0 +1,39 @@
+{
+ "result": {
+  "episodeList": [
+   {
+    "episodeNo": 2,
+    "thumbnail": "/20251125_186/1764037610535EDqAM_JPEG/thumb_20251124182649_272.jpg",
+    "episodeTitle": "Episode 2",
+    "viewerLink": "/en/supernatural/superfish/episode-2/viewer?title_no=7777&episode_no=2",
+    "exposureDateMillis": 1764032401000,
+    "displayUp": false,
+    "hasBgm": false
+   },
+   {
+    "episodeNo": 1,
+    "thumbnail": "/20251125_123/1764037592371FCmEY_JPEG/thumb_20251124182631_657.jpg",
+    "episodeTitle": "Episode 1",
+    "viewerLink": "/en/supernatural/superfish/episode-1/viewer?title_no=7777&episode_no=1",
+    "exposureDateMillis": 1764032401000,
+    "displayUp": false,
+    "hasBgm": false
+   },
+   {
+    "episodeNo": 42,
+    "thumbnail": "/20261027_55/1793057329776WaeDJ_PNG/thumb_17930573133091480_Superfish_Episode_42_0010.png",
+    "episodeTitle": "Episode 42 &amp; the &quot;Witch&quot;",
+    "viewerLink": "/en/supernatural/superfish/episode-42/viewer?title_no=7777&episode_no=42",
+    "exposureDateMillis": 1797300073000,
+    "displayUp": false,
+    "hasBgm": false
+   },
+   {
+    "episodeNo": 43,
+    "episodeTitle": "App only",
+    "exposureDateMillis": 1797900000000
+   }
+  ],
+  "nextCursor": null
+ }
+}
