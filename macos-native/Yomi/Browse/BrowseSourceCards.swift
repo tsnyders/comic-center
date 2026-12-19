@@ -35,6 +35,9 @@ struct BrowseSourceLook {
         case "thunderscans_en": Self(colors: [Color(rgb: 0x38BDF8), Color(rgb: 0x1D4ED8)], caption: "Manhua · Genres")
         case "mangapill_en": Self(colors: [Color(rgb: 0x4ADE80), Color(rgb: 0x15803D)], caption: "Manga · Genres")
         case "demonicscans_en": Self(colors: [Color(rgb: 0xA78BFA), Color(rgb: 0x5B21B6)], caption: "Manhwa · English")
+        case "manhuaplus_en": Self(colors: [Color(rgb: 0xF87171), Color(rgb: 0xB91C1C)], caption: "Manhua · Genres")
+        case "manhwatop_en": Self(colors: [Color(rgb: 0xFB923C), Color(rgb: 0x9A3412)], caption: "Manhwa · 18+")
+        case "toonily_en": Self(colors: [Color(rgb: 0xE879F9), Color(rgb: 0x86198F)], caption: "Webtoon · 18+")
         default: Self(colors: [Color(rgb: 0xF472B6), Color(rgb: 0x9D174D)], caption: "Source")
         }
     }

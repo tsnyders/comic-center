@@ -39,6 +39,9 @@ enum OnlineSources {
             MangaTaroSource(clearance: clearance),
             MangaPillSource(clearance: clearance),
             MangaThemesiaSource(site: .thunderScans, clearance: clearance),
+            MadaraSource(site: .manhuaPlus, clearance: clearance),
+            MadaraSource(site: .manhwaTop, clearance: clearance),
+            MadaraSource(site: .toonily, clearance: clearance),
         ]
     }
 }
