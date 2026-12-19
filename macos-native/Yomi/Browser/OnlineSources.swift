@@ -46,6 +46,7 @@ enum OnlineSources {
             MangakakalotSource(site: .natoManga, clearance: clearance),
             WeebCentralSource(clearance: clearance),
             FlameComicsSource(clearance: clearance),
+            WebtoonsSource(clearance: clearance),
         ]
     }
 }
