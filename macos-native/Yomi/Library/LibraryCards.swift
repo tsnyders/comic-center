@@ -11,8 +11,8 @@ extension LibraryEntry {
     func accessibilityValue(isDownloaded: Bool) -> String {
         let unread = unreadCount > 0 ? "\(unreadCount) unread" : "All read"
         let last = lastChapterText.map { "last read \($0)" } ?? "not started"
-        return [unread, isDownloaded ? "downloaded" : nil, SourceRegistry.name(of: sourceID), last]
-            .compactMap(\.self).joined(separator: ", ")
+        let parts: [String?] = [unread, isDownloaded ? "downloaded" : nil, SourceRegistry.name(of: sourceID), last]
+        return parts.compactMap(\.self).joined(separator: ", ")
     }
 
     /// The card caption: source, then the last chapter read.
