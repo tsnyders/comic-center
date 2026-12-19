@@ -12,7 +12,8 @@ import _CryptoExtras
 /// never left the old device; those cannot be read here.
 ///
 /// The library merges the way the Android restore does: read state only ever
-/// goes forward and nothing local is deleted. App settings are not imported.
+/// goes forward and nothing local is deleted. Of the app settings, only per-title
+/// reading directions are imported.
 public enum Backup {
     /// True when the file is a v2 backup locked with a passphrase.
     public static func needsPassphrase(_ file: Data) -> Bool {
@@ -114,11 +115,13 @@ extension AppDatabase {
             for name in payload.categories ?? [] where !name.isEmpty {
                 _ = try CategoryRecord.findOrCreate(db, name: name)
             }
+            let directions = payload.readingModes
             for item in manga {
                 let (entry, mapped) = item.mappingLegacySource()
                 // A mapped entry's chapter ids differ from the ones a refresh stores, so its
                 // chapters also match by number.
-                let merged = try entry.merge(into: db, now: now, matchingNumbers: mapped)
+                let merged = try entry.merge(
+                    into: db, now: now, matchingNumbers: mapped, readingMode: directions[item.sourceKey])
                 chapterCount += merged.chapters
                 readChapterCount += merged.read
             }
@@ -135,6 +138,17 @@ private struct BackupPayload: Decodable {
     let version: Int?
     let categories: [String]?
     let manga: [BackupManga]?
+    let settings: [String: BackupSetting]?
+
+    /// Per-title directions from `reader.direction.manga.<sourceKey>`, Android's `ReadingDirection` index.
+    var readingModes: [String: MangaRecord.ReadingMode] {
+        var modes: [String: MangaRecord.ReadingMode] = [:]
+        for (key, value) in settings ?? [:] where key.hasPrefix(Backup.directionKeyPrefix) {
+            guard let index = value.int, Backup.directionOrder.indices.contains(index) else { continue }
+            modes[String(key.dropFirst(Backup.directionKeyPrefix.count))] = Backup.directionOrder[index]
+        }
+        return modes
+    }
 
     func validate() throws {
         guard let version else { throw BackupError.invalid("Backup file is missing the version field.") }
@@ -193,7 +207,9 @@ private struct BackupManga: Decodable {
     }
 
     /// Upserts the title and its chapters; returns the chapters merged and how many of them are read.
-    func merge(into db: Database, now: Date, matchingNumbers: Bool) throws -> (chapters: Int, read: Int) {
+    func merge(
+        into db: Database, now: Date, matchingNumbers: Bool, readingMode: MangaRecord.ReadingMode? = nil
+    ) throws -> (chapters: Int, read: Int) {
         var manga = try MangaRecord.filter(Column("sourceKey") == sourceKey).fetchOne(db)
             ?? {
                 var new = MangaRecord(sourceID: sourceId ?? "", sourceMangaID: sourceMangaId ?? "", title: "")
@@ -222,6 +238,7 @@ private struct BackupManga: Decodable {
         manga.inLibrary = true
         manga.dateAdded = manga.dateAdded ?? backupDate(addedToLibrary) ?? now
         manga.updatedAt = now
+        manga.readingMode = readingMode ?? manga.readingMode
         if useImportedResume, let lastReadChapterId {
             manga.lastChapterID = lastReadChapterId
             manga.lastChapterNumber = lastReadChapterNumber
@@ -275,6 +292,15 @@ private struct BackupManga: Decodable {
             .filter(Column("mangaID") == mangaID && Column("number") == number).limit(2).fetchAll(db)
         guard matches.count == 1, !incoming.contains(matches[0].sourceChapterID) else { return nil }
         return matches[0]
+    }
+}
+
+/// A settings value. Only whole numbers are read; bools, text and lists decode as nil.
+private struct BackupSetting: Decodable {
+    let int: Int?
+
+    init(from decoder: any Decoder) throws {
+        int = try? decoder.singleValueContainer().decode(Int.self)
     }
 }
 
