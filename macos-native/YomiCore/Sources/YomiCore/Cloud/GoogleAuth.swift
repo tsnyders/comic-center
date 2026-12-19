@@ -221,7 +221,7 @@ public actor GoogleAccount {
     /// How long before expiry an access token is refreshed.
     static let refreshMargin: TimeInterval = 60
 
-    public let oauth: GoogleOAuth
+    public nonisolated let oauth: GoogleOAuth
     public private(set) var credential: GoogleCredential?
     private var access: (token: String, expiresAt: Date)?
     private var refreshing: Task<String, any Error>?
