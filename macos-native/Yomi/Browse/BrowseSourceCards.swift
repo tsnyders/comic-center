@@ -38,6 +38,8 @@ struct BrowseSourceLook {
         case "manhuaplus_en": Self(colors: [Color(rgb: 0xF87171), Color(rgb: 0xB91C1C)], caption: "Manhua · Genres")
         case "manhwatop_en": Self(colors: [Color(rgb: 0xFB923C), Color(rgb: 0x9A3412)], caption: "Manhwa · 18+")
         case "toonily_en": Self(colors: [Color(rgb: 0xE879F9), Color(rgb: 0x86198F)], caption: "Webtoon · 18+")
+        case "mangakakalot_en": Self(colors: [Color(rgb: 0x2DD4BF), Color(rgb: 0x115E59)], caption: "Manga · 18+")
+        case "natomanga_en": Self(colors: [Color(rgb: 0x818CF8), Color(rgb: 0x3730A3)], caption: "Manga · 18+")
         default: Self(colors: [Color(rgb: 0xF472B6), Color(rgb: 0x9D174D)], caption: "Source")
         }
     }
