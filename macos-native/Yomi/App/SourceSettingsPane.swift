@@ -1,13 +1,21 @@
 import SwiftUI
 import YomiCore
 
-/// Sources: each source's own preferences (MangaDex languages, content rating, data saver),
-/// stored per source in the library database, where the source reads them.
+/// Sources: "Show 18+ sources" for Browse, then each source's own preferences (MangaDex
+/// languages, content rating, data saver), stored per source in the library database, where the source reads them.
 struct SourcesSettingsPane: View {
     @Environment(AppModel.self) private var model
+    @AppStorage(YomiSettings.showsNSFWSourcesKey) private var showsNSFW = false
 
     var body: some View {
         SettingsPane {
+            LabeledContent("Browse:") {
+                VStack(alignment: .leading, spacing: 4) {
+                    Toggle("Show 18+ sources", isOn: $showsNSFW)
+                    SettingsCaption("Off hides adult sources from Browse. Titles in your library from them still open, update and download.")
+                }
+            }
+            Divider()
             ForEach(Array(OnlineSources.registry.all.enumerated()), id: \.element.id) { index, source in
                 if index > 0 { Divider() }
                 SourcePreferencesSection(source: source, settings: SourceSettings(sourceID: source.id, database: model.database))

@@ -6,10 +6,11 @@ import YomiCore
 struct BrowseSourceCards: View {
     let selectedID: String
     let select: (String) -> Void
+    @AppStorage(YomiSettings.showsNSFWSourcesKey) private var showsNSFW = false
 
     var body: some View {
         LazyVGrid(columns: [GridItem(.adaptive(minimum: 170), spacing: 14)], spacing: 14) {
-            ForEach(OnlineSources.registry.all, id: \.id) { source in
+            ForEach(OnlineSources.browsable(showingNSFW: showsNSFW), id: \.id) { source in
                 Button { select(source.id) } label: {
                     BrowseSourceCard(name: source.name, look: .of(source.id), isSelected: source.id == selectedID)
                 }

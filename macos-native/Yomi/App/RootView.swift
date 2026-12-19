@@ -37,6 +37,7 @@ struct RootView: View {
     @State private var searchText = ""
     /// Browse's selected source, for the search prompt.
     @AppStorage("browseSource") private var browseSourceID = OnlineSources.defaultID
+    @AppStorage(YomiSettings.showsNSFWSourcesKey) private var showsNSFWSources = false
     /// Titles pushed over the section; cleared when the section changes.
     @State private var path: [TitleRoute] = []
     /// Chapters queued or downloading, for the Downloads badge.
@@ -114,7 +115,7 @@ extension RootView {
     }
 
     private var searchPrompt: String {
-        section == .browse ? "Search \(SourceRegistry.name(of: browseSourceID))" : "Search"
+        section == .browse ? "Search \(SourceRegistry.name(of: OnlineSources.browseSourceID(browseSourceID, showingNSFW: showsNSFWSources)))" : "Search"
     }
 
     /// A sidebar row (.g-side__item): 18pt icon in signal, label 13/500 in text-1.

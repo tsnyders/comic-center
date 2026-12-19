@@ -10,6 +10,7 @@ struct BrowseView: View {
 
     /// The selected source, kept between launches.
     @AppStorage("browseSource") private var storedSourceID = OnlineSources.defaultID
+    @AppStorage(YomiSettings.showsNSFWSourcesKey) private var showsNSFW = false
     @State private var model: BrowseModel
     /// Popular, Latest or a genre; a search replaces it while the field has text.
     @State private var chosen: BrowseListing = .popular
@@ -24,9 +25,9 @@ struct BrowseView: View {
         _model = State(initialValue: BrowseModel(database: database, sourceID: OnlineSources.defaultID))
     }
 
-    /// The stored id, or the first source if the stored one is gone.
+    /// The stored id, or the default source if the stored one is gone or a hidden 18+ source.
     private var sourceID: String {
-        OnlineSources.registry[storedSourceID] != nil ? storedSourceID : OnlineSources.defaultID
+        OnlineSources.browseSourceID(storedSourceID, showingNSFW: showsNSFW)
     }
 
     private var query: String { search.trimmingCharacters(in: .whitespacesAndNewlines) }

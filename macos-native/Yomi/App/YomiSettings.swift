@@ -29,6 +29,8 @@ enum YomiSettings {
     /// Chapters downloading at once, 1 to 3.
     static let chaptersAtOnceKey = "downloadsChaptersAtOnce"
     static let chaptersAtOnceRange = 1...3
+    /// Browse offers 18+ sources; off by default. Library titles from them keep working either way.
+    static let showsNSFWSourcesKey = "sourcesShowNSFW"
 
     /// Called once at launch so reads before the Settings window opens see the same defaults.
     static func registerDefaults() {

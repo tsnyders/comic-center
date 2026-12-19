@@ -16,6 +16,16 @@ enum OnlineSources {
     static var database: AppDatabase?
     static let registry = SourceRegistry(sources(browser: browser, clearance: clearance, database: database))
 
+    /// The sources Browse shows, honouring "Show 18+ sources".
+    static func browsable(showingNSFW: Bool) -> [any MangaSource] {
+        registry.browsable(showingNSFW: showingNSFW)
+    }
+
+    /// Browse's stored source when it is still shown, else the default.
+    static func browseSourceID(_ stored: String, showingNSFW: Bool) -> String {
+        browsable(showingNSFW: showingNSFW).contains { $0.id == stored } ? stored : defaultID
+    }
+
     /// Every source the app has, in Browse's order: register a new source here only.
     /// Without a browser and clearance they still answer names and image headers.
     nonisolated static func sources(
