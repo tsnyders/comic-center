@@ -44,6 +44,8 @@ enum OnlineSources {
             MadaraSource(site: .toonily, clearance: clearance),
             MangakakalotSource(site: .mangakakalot, clearance: clearance),
             MangakakalotSource(site: .natoManga, clearance: clearance),
+            WeebCentralSource(clearance: clearance),
+            FlameComicsSource(clearance: clearance),
         ]
     }
 }
