@@ -67,7 +67,8 @@ final class AppModel {
         updatesLog.info("Update Library started")
         libraryUpdateTask = Task {
             var last: LibraryUpdateProgress?
-            for await progress in database.updateLibrary(sources: OnlineSources.registry) {
+            let downloadNew = UserDefaults.standard.bool(forKey: YomiSettings.autoDownloadNewKey) ? ChapterDownloadEngine.queue : nil
+            for await progress in database.updateLibrary(sources: OnlineSources.registry, downloadNew: downloadNew) {
                 libraryUpdate = progress
                 last = progress
             }

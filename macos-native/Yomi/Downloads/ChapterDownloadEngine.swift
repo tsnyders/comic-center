@@ -23,6 +23,7 @@ enum ChapterDownloadEngine {
         let queue = DownloadQueue(
             database: database, files: files, sources: OnlineSources.registry,
             fetch: DownloadQueue.fetch(with: URLSession(configuration: configuration)),
+            maxConcurrentChapters: YomiSettings.chaptersAtOnce,
             onChange: { chapterID, download in
                 guard let download else {
                     downloadsLog.info("Chapter \(chapterID): deleted")
@@ -46,6 +47,33 @@ enum ChapterDownloadEngine {
         case download, pause, resume, retry
         /// Cancel a download or delete a finished one: the row and every file.
         case delete
+    }
+
+    /// Settings' "Chapters downloading at once", applied to the running queue.
+    static func setChaptersAtOnce(_ count: Int) {
+        guard let queue else { return }
+        Task { await queue.setMaxConcurrentChapters(count) }
+    }
+
+    /// When "Delete chapters after reading" is on: deletes this title's finished downloads of
+    /// read chapters, except the one still open in the reader.
+    static func deleteReadDownloads(mangaID: Int64, keeping chapterID: Int64?) {
+        guard let queue, UserDefaults.standard.bool(forKey: YomiSettings.deleteAfterReadKey) else { return }
+        Task {
+            do {
+                let count = try await queue.deleteReadDownloads(mangaID: mangaID, keeping: chapterID)
+                if count > 0 { downloadsLog.info("Deleted \(count) read chapters of title \(mangaID)") }
+            } catch {
+                downloadsLog.error("Delete after reading failed: \(String(describing: error), privacy: .public)")
+            }
+        }
+    }
+
+    /// Stops the queue and deletes every downloaded file and row.
+    static func deleteAll() async throws {
+        guard let queue else { return }
+        try await queue.deleteAll()
+        downloadsLog.info("Deleted all downloads")
     }
 
     /// Puts these chapters in this order, in the places in line they already hold.

@@ -22,6 +22,13 @@ enum YomiSettings {
     static let skipMeteredKey = "libraryUpdateSkipMetered"
     /// When Update Library last finished, as seconds since 1970.
     static let lastLibraryUpdateKey = "libraryLastUpdate"
+    /// Queue the chapters Update Library finds for library titles.
+    static let autoDownloadNewKey = "downloadsAutoDownloadNew"
+    /// Delete a read chapter's download once the reader moves on or closes.
+    static let deleteAfterReadKey = "downloadsDeleteAfterRead"
+    /// Chapters downloading at once, 1 to 3.
+    static let chaptersAtOnceKey = "downloadsChaptersAtOnce"
+    static let chaptersAtOnceRange = 1...3
 
     /// Called once at launch so reads before the Settings window opens see the same defaults.
     static func registerDefaults() {
@@ -31,6 +38,7 @@ enum YomiSettings {
             autoUpdateKey: true,
             autoUpdateHoursKey: defaultAutoUpdateHours,
             skipMeteredKey: true,
+            chaptersAtOnceKey: 1,
         ])
     }
 
@@ -41,6 +49,11 @@ enum YomiSettings {
 
     static var chromeHideDelay: Double {
         UserDefaults.standard.double(forKey: chromeHideDelayKey)
+    }
+
+    static var chaptersAtOnce: Int {
+        let value = UserDefaults.standard.integer(forKey: chaptersAtOnceKey)
+        return min(max(value, chaptersAtOnceRange.lowerBound), chaptersAtOnceRange.upperBound)
     }
 
     static var lastLibraryUpdate: Date? {

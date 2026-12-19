@@ -62,6 +62,9 @@ final class ReaderModel {
     @ObservationIgnored private var pageTasks: [Int: Task<Void, Never>] = [:]
     @ObservationIgnored private var saving: Task<Void, Never>?
     @ObservationIgnored private var lastSaved: SavedPoint?
+    /// The reader marked a chapter read: on the next chapter change or close, Settings'
+    /// "Delete chapters after reading" runs (as Android does after marking a chapter read).
+    @ObservationIgnored private var markedRead = false
 
     private struct SavedPoint: Equatable {
         let chapter: Int64
@@ -167,6 +170,7 @@ final class ReaderModel {
 
     func open(_ chapter: ChapterRecord) {
         guard let id = chapter.id else { return }
+        deleteReadDownloads(keeping: id)
         cancelLoading()
         self.chapter = chapter
         urls = []
@@ -321,6 +325,19 @@ final class ReaderModel {
     /// The window closed: stop downloads.
     func close() {
         cancelLoading()
+        deleteReadDownloads(keeping: nil)
+    }
+
+    /// Once the last save landed, deletes this title's read downloads except `keeping`, the
+    /// chapter now open, so its pages are never pulled out from under the reader.
+    private func deleteReadDownloads(keeping chapterID: Int64?) {
+        guard markedRead else { return }
+        markedRead = false
+        let saved = saving, mangaID = mangaID
+        Task {
+            await saved?.value
+            ChapterDownloadEngine.deleteReadDownloads(mangaID: mangaID, keeping: chapterID)
+        }
     }
 
     private func cancelLoading() {
@@ -340,6 +357,7 @@ final class ReaderModel {
         let point = SavedPoint(chapter: id, page: page, finished: finished)
         guard point != lastSaved else { return }
         lastSaved = point
+        if finished { markedRead = true }
         let previous = saving, database = database, pageCount = urls.count
         saving = Task.detached {
             await previous?.value

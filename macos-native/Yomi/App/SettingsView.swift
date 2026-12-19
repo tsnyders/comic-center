@@ -14,6 +14,7 @@ struct SettingsView: View {
             Tab("General", image: YomiIcon.settings.rawValue) { GeneralSettingsPane() }
             Tab("Reading", image: YomiIcon.book.rawValue) { ReadingSettingsPane() }
             Tab("Library", image: YomiIcon.folder.rawValue) { LibrarySettingsPane() }
+            Tab("Downloads", image: YomiIcon.download.rawValue) { DownloadSettingsPane() }
             Tab("Sources", image: YomiIcon.cloud.rawValue) { SourcesSettingsPane() }
         }
         .frame(width: 640)

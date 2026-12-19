@@ -58,9 +58,16 @@ struct LibraryView: View {
             isPresented: Binding(get: { pendingRemoval != nil }, set: { if !$0 { pendingRemoval = nil } }),
             presenting: pendingRemoval
         ) { item in
-            Button("Remove", role: .destructive) { remove(item) }
-        } message: { _ in
-            Text("Its chapters and reading progress are kept.")
+            if downloadedIDs.contains(item.id) {
+                Button("Remove and Delete Downloads", role: .destructive) { remove(item, deletingDownloads: true) }
+                Button("Remove, Keep Downloads") { remove(item, deletingDownloads: false) }
+            } else {
+                Button("Remove", role: .destructive) { remove(item, deletingDownloads: false) }
+            }
+        } message: { item in
+            Text(downloadedIDs.contains(item.id)
+                ? "Its chapters and reading progress are kept. Its downloads can go too."
+                : "Its chapters and reading progress are kept.")
         }
         .alert("Something went wrong", isPresented: Binding(get: { actionError != nil }, set: { if !$0 { actionError = nil } })) {
             Button("OK") {}
@@ -186,10 +193,13 @@ struct LibraryView: View {
         }
     }
 
-    private func remove(_ item: LibraryEntry) {
+    private func remove(_ item: LibraryEntry, deletingDownloads: Bool) {
         Task {
             do {
                 try await database.removeFromLibrary(mangaID: item.id)
+                if deletingDownloads {
+                    ChapterDownloadEngine.perform(.delete, try database.downloadedChapterIDs(mangaID: item.id, finishedOnly: false))
+                }
                 // The sidebar count, and the empty library state once the last title goes.
                 model.refreshLibraryCount()
             } catch {
@@ -314,7 +324,7 @@ struct LibraryView: View {
 
     private func interactions(_ item: LibraryEntry) -> TitleInteractions {
         TitleInteractions(
-            item: item, focusedID: $focusedID,
+            item: item, isDownloaded: downloadedIDs.contains(item.id), focusedID: $focusedID,
             open: { open(item) }, markAllRead: { markAllRead(item) }, remove: { pendingRemoval = item })
     }
 
@@ -351,6 +361,7 @@ extension LibrarySort {
 /// the context menu, and one VoiceOver element with the same actions.
 private struct TitleInteractions: ViewModifier {
     let item: LibraryEntry
+    let isDownloaded: Bool
     var focusedID: FocusState<Int64?>.Binding
     let open: () -> Void
     let markAllRead: () -> Void
@@ -374,7 +385,7 @@ private struct TitleInteractions: ViewModifier {
             }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(item.title)
-            .accessibilityValue(item.accessibilityValue)
+            .accessibilityValue(item.accessibilityValue(isDownloaded: isDownloaded))
             .accessibilityAddTraits(.isButton)
             .accessibilityAction(.default, open)
             .accessibilityAction(named: "Mark All as Read", markAllRead)

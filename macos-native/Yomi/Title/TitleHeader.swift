@@ -233,14 +233,24 @@ private struct LibraryControl: View {
             Text("\(page.manga.title) is added to it.")
         }
         .confirmationDialog("Remove \(page.manga.title) from your library?", isPresented: $confirmsRemoval) {
-            Button("Remove", role: .destructive) {
-                Task {
-                    await detail.removeFromLibrary()
-                    app.refreshLibraryCount()
-                }
+            if detail.downloads.isEmpty {
+                Button("Remove", role: .destructive) { remove(deletingDownloads: false) }
+            } else {
+                Button("Remove and Delete Downloads", role: .destructive) { remove(deletingDownloads: true) }
+                Button("Remove, Keep Downloads") { remove(deletingDownloads: false) }
             }
         } message: {
-            Text("Its chapters and reading progress are kept.")
+            Text(detail.downloads.isEmpty
+                ? "Its chapters and reading progress are kept."
+                : "Its chapters and reading progress are kept. Its downloads can go too.")
+        }
+    }
+
+    private func remove(deletingDownloads: Bool) {
+        Task {
+            await detail.removeFromLibrary()
+            if deletingDownloads { detail.deleteAllDownloads() }
+            app.refreshLibraryCount()
         }
     }
 
