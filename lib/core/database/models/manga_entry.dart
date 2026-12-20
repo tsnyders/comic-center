@@ -39,6 +39,11 @@ class MangaEntry {
 
   List<String> categories = [];
 
+  // Sync change times (ms since epoch, 0 = before sync existed). See
+  // docs/sync-format.md: a remote value replaces ours only when it is newer.
+  int libraryChangedAt = 0;
+  int categoriesChangedAt = 0;
+
   // Reading progress
   String? lastReadChapterId;
   double? lastReadChapterNumber;

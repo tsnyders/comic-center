@@ -8,12 +8,13 @@ import 'package:path_provider/path_provider.dart';
 import '../database/models/chapter_entry.dart';
 import '../database/models/manga_entry.dart';
 import '../services/download_enqueue.dart';
+import '../services/sync_service.dart';
 import 'database_provider.dart';
 import 'preferences_provider.dart';
 
 // ── Category persistence ──────────────────────────────────────────────────────
 
-class _CategoryStore {
+class CategoryStore {
   static Future<File> _file() async {
     final dir = await getApplicationDocumentsDirectory();
     return File('${dir.path}/yomi_categories.json');
@@ -39,7 +40,7 @@ class _CategoryStore {
 
 class CategoryNotifier extends AsyncNotifier<List<String>> {
   @override
-  Future<List<String>> build() => _CategoryStore.load();
+  Future<List<String>> build() => CategoryStore.load();
 
   /// Merge backup category names in one persisted update.
   Future<void> merge(Iterable<String> names) async {
@@ -49,7 +50,7 @@ class CategoryNotifier extends AsyncNotifier<List<String>> {
       ...names.map((name) => name.trim()).where((name) => name.isNotEmpty),
     }.toList()
       ..sort();
-    await _CategoryStore.save(updated);
+    await CategoryStore.save(updated);
     state = AsyncData(updated);
   }
 
@@ -59,25 +60,30 @@ class CategoryNotifier extends AsyncNotifier<List<String>> {
     final current = await future;
     if (current.contains(t)) return;
     final updated = [...current, t]..sort();
-    await _CategoryStore.save(updated);
+    await CategoryStore.save(updated);
     state = AsyncData(updated);
+    await SyncService.recordCategories({t: true});
   }
 
   Future<void> remove(String name) async {
     final current = await future;
     final updated = current.where((c) => c != name).toList();
-    await _CategoryStore.save(updated);
+    await CategoryStore.save(updated);
     state = AsyncData(updated);
     final isar = ref.read(isarProvider);
+    final now = DateTime.now().millisecondsSinceEpoch;
     await isar.writeTxn(() async {
       final mangas = await isar.mangaEntrys.where().findAll();
       for (final m in mangas) {
         if (m.categories.contains(name)) {
-          m.categories = m.categories.where((c) => c != name).toList();
+          m
+            ..categories = m.categories.where((c) => c != name).toList()
+            ..categoriesChangedAt = now;
           await isar.mangaEntrys.put(m);
         }
       }
     });
+    await SyncService.recordCategories({name: false});
   }
 
   Future<void> rename(String oldName, String newName) async {
@@ -85,18 +91,23 @@ class CategoryNotifier extends AsyncNotifier<List<String>> {
     if (t.isEmpty) return;
     final current = await future;
     final updated = current.map((c) => c == oldName ? t : c).toList()..sort();
-    await _CategoryStore.save(updated);
+    await CategoryStore.save(updated);
     state = AsyncData(updated);
     final isar = ref.read(isarProvider);
+    final now = DateTime.now().millisecondsSinceEpoch;
     await isar.writeTxn(() async {
       final mangas = await isar.mangaEntrys.where().findAll();
       for (final m in mangas) {
         if (m.categories.contains(oldName)) {
-          m.categories = m.categories.map((c) => c == oldName ? t : c).toList();
+          m
+            ..categories =
+                m.categories.map((c) => c == oldName ? t : c).toList()
+            ..categoriesChangedAt = now;
           await isar.mangaEntrys.put(m);
         }
       }
     });
+    if (oldName != t) await SyncService.recordCategories({oldName: false, t: true});
   }
 }
 
@@ -217,9 +228,11 @@ class LibraryNotifier extends AsyncNotifier<void> {
     await isar.writeTxn(() async {
       manga
         ..inLibrary = true
-        ..addedToLibrary = DateTime.now();
+        ..addedToLibrary = DateTime.now()
+        ..libraryChangedAt = DateTime.now().millisecondsSinceEpoch;
       await isar.mangaEntrys.put(manga);
     });
+    SyncService.changed();
   }
 
   Future<void> removeFromLibrary(int mangaId) async {
@@ -227,9 +240,12 @@ class LibraryNotifier extends AsyncNotifier<void> {
     await isar.writeTxn(() async {
       final manga = await isar.mangaEntrys.get(mangaId);
       if (manga == null) return;
-      manga.inLibrary = false;
+      manga
+        ..inLibrary = false
+        ..libraryChangedAt = DateTime.now().millisecondsSinceEpoch;
       await isar.mangaEntrys.put(manga);
     });
+    SyncService.changed();
   }
 
   Future<void> updateCategories(int mangaId, List<String> categories) async {
@@ -237,9 +253,12 @@ class LibraryNotifier extends AsyncNotifier<void> {
     await isar.writeTxn(() async {
       final manga = await isar.mangaEntrys.get(mangaId);
       if (manga == null) return;
-      manga.categories = categories;
+      manga
+        ..categories = categories
+        ..categoriesChangedAt = DateTime.now().millisecondsSinceEpoch;
       await isar.mangaEntrys.put(manga);
     });
+    SyncService.changed();
   }
 
   Future<void> markChapterRead({
@@ -253,10 +272,13 @@ class LibraryNotifier extends AsyncNotifier<void> {
       final chapter = await isar.chapterEntrys.get(chapterId);
       if (manga == null || chapter == null) return;
       if (!chapter.isRead) {
+        final now = DateTime.now();
         chapter
           ..isRead = true
-          ..readAt = DateTime.now()
-          ..lastPageRead = lastPage;
+          ..readAt = now
+          ..readChangedAt = now.millisecondsSinceEpoch
+          ..lastPageRead = lastPage
+          ..pageChangedAt = now.millisecondsSinceEpoch;
         await isar.chapterEntrys.put(chapter);
 
         final unread = await isar.chapterEntrys
@@ -274,6 +296,7 @@ class LibraryNotifier extends AsyncNotifier<void> {
         await isar.mangaEntrys.put(manga);
       }
     });
+    SyncService.changed(SyncChange.read);
     await deleteReadDownloads(isar, mangaId);
   }
 
@@ -288,7 +311,8 @@ class LibraryNotifier extends AsyncNotifier<void> {
         if (!c.isRead) {
           c
             ..isRead = true
-            ..readAt = now;
+            ..readAt = now
+            ..readChangedAt = now.millisecondsSinceEpoch;
           await isar.chapterEntrys.put(c);
         }
       }
@@ -303,6 +327,7 @@ class LibraryNotifier extends AsyncNotifier<void> {
         await isar.mangaEntrys.put(manga);
       }
     });
+    SyncService.changed(SyncChange.read);
   }
 
   // Legacy alias kept for callers that use the old name.
@@ -324,8 +349,13 @@ class LibraryNotifier extends AsyncNotifier<void> {
         if (c == null || c.mangaId != mangaId || c.isRead == read) continue;
         c
           ..isRead = read
-          ..readAt = read ? now : null;
-        if (!read) c.lastPageRead = 0;
+          ..readAt = read ? now : null
+          ..readChangedAt = now.millisecondsSinceEpoch;
+        if (!read && c.lastPageRead != 0) {
+          c
+            ..lastPageRead = 0
+            ..pageChangedAt = now.millisecondsSinceEpoch;
+        }
         await isar.chapterEntrys.put(c);
       }
       final manga = await isar.mangaEntrys.get(mangaId);
@@ -337,6 +367,7 @@ class LibraryNotifier extends AsyncNotifier<void> {
           .count();
       await isar.mangaEntrys.put(manga);
     });
+    SyncService.changed(read ? SyncChange.read : SyncChange.normal);
   }
 
   Future<void> markChapterUnread(int mangaId, int chapterId) =>
@@ -368,7 +399,9 @@ class LibraryNotifier extends AsyncNotifier<void> {
       final manga = await isar.mangaEntrys.get(mangaId);
       final chapter = await isar.chapterEntrys.get(chapterId);
       if (manga == null || chapter == null) return;
-      chapter.lastPageRead = page;
+      chapter
+        ..lastPageRead = page
+        ..pageChangedAt = DateTime.now().millisecondsSinceEpoch;
       await isar.chapterEntrys.put(chapter);
       manga
         ..lastReadChapterId = chapter.sourceChapterId
@@ -377,6 +410,7 @@ class LibraryNotifier extends AsyncNotifier<void> {
         ..lastReadAt = DateTime.now();
       await isar.mangaEntrys.put(manga);
     });
+    SyncService.changed(SyncChange.page);
   }
 }
 

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/browser/browser_host.dart';
 import 'core/providers/download_provider.dart';
 import 'core/providers/settings_provider.dart';
+import 'core/providers/sync_provider.dart';
 import 'core/services/app_icon_service.dart';
 import 'core/services/device_profile.dart';
 import 'core/services/widget_service.dart';
@@ -32,6 +33,8 @@ class YomiApp extends ConsumerWidget {
     // Keep the exact two-minute completed-download cleanup timer alive while
     // the UI process is running. WorkManager provides the closed-app fallback.
     ref.watch(downloadManagerProvider);
+    // Reading sync with the other devices' files in Google Drive.
+    ref.watch(syncServiceProvider);
 
     SystemChrome.setSystemUIOverlayStyle(
       theme.isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,

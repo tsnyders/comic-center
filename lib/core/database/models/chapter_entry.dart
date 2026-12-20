@@ -31,6 +31,11 @@ class ChapterEntry {
   DateTime? readAt;
   DateTime? downloadedAt;
 
+  // Sync change times (ms since epoch, 0 = before sync existed) for the read
+  // flag and lastPageRead. See docs/sync-format.md.
+  int readChangedAt = 0;
+  int pageChangedAt = 0;
+
   /// When this row was first inserted from a source fetch. Drives the
   /// Updates tab; null on rows created before the field existed.
   DateTime? dateFetched;
