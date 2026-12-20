@@ -17,7 +17,9 @@ enum WebSignIn {
         defer { current = nil }
         let anchor = Anchor(window: NSApp.keyWindow)
         return try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<URL, any Error>) in
-            let session = ASWebAuthenticationSession(url: url, callback: .customScheme(callbackScheme)) { callback, error in
+            // @Sendable: AuthenticationServices calls this on its own XPC queue. Without it the
+            // closure inherits @MainActor from this enum, and Swift 6 traps when it runs off main.
+            let session = ASWebAuthenticationSession(url: url, callback: .customScheme(callbackScheme)) { @Sendable callback, error in
                 if let callback {
                     continuation.resume(returning: callback)
                 } else {
