@@ -32,11 +32,22 @@ extension AppDatabase {
             guard var chapter = try ChapterRecord.fetchOne(db, key: chapterID),
                   var manga = try MangaRecord.fetchOne(db, key: chapter.mangaID)
             else { return }
-            chapter.lastPageRead = max(page, 0)
+            let newPage = max(page, 0)
+            let newlyRead = finished && !chapter.isRead
+            let pageChanged = newPage != chapter.lastPageRead
+            chapter.lastPageRead = newPage
             chapter.isRead = chapter.isRead || finished
             if let pageCount, pageCount > 0 { chapter.pageCount = pageCount }
             chapter.readAt = date
             try chapter.update(db)
+            // Sync change times (docs/sync-format.md); `update` leaves these columns alone.
+            if newlyRead || pageChanged {
+                let at = SyncTime.ms(date)
+                try db.execute(sql: """
+                    UPDATE chapter SET readStateAt = CASE WHEN ? THEN ? ELSE readStateAt END,
+                        pageAt = CASE WHEN ? THEN ? ELSE pageAt END WHERE id = ?
+                    """, arguments: [newlyRead, at, pageChanged, at, chapterID])
+            }
             manga.lastChapterID = chapter.sourceChapterID
             manga.lastChapterNumber = chapter.number
             manga.lastPage = chapter.lastPageRead
@@ -79,13 +90,19 @@ extension AppDatabase {
 
 extension CategoryRecord {
     /// Returns the category named `name`, creating it at the end of the list if missing.
-    static func findOrCreate(_ db: Database, name: String) throws -> CategoryRecord {
+    /// A new category records `changedAt` (ms) for sync, and clears a sync deletion of the name.
+    static func findOrCreate(_ db: Database, name: String, changedAt: Int64 = SyncTime.ms(Date())) throws -> CategoryRecord {
         if let existing = try CategoryRecord.filter(Column("name") == name).fetchOne(db) {
             return existing
         }
         let next = try Int.fetchOne(db, sql: "SELECT COALESCE(MAX(sortOrder) + 1, 0) FROM category") ?? 0
         var category = CategoryRecord(name: name, sortOrder: next)
         try category.insert(db)
+        // Older schemas (tests and migrations before v7) have no sync columns.
+        if let id = category.id, try db.tableExists("category_tombstone") {
+            try db.execute(sql: "UPDATE category SET changedAt = ? WHERE id = ?", arguments: [changedAt, id])
+            try db.execute(sql: "DELETE FROM category_tombstone WHERE name = ?", arguments: [name])
+        }
         return category
     }
 }

@@ -1,0 +1,48 @@
+{
+  "v": 1,
+  "deviceId": "phone-1",
+  "platform": "android",
+  "writtenAt": 1766300000000,
+  "futureKey": {"ignored": true},
+  "categories": [
+    { "name": "Manga", "exists": true, "order": 0, "at": 1766210000000 },
+    { "name": "Dropped", "exists": false, "order": 2, "at": 1766290000000 }
+  ],
+  "manga": [
+    {
+      "sourceKey": "mangadex::berserk",
+      "sourceMangaId": "berserk",
+      "title": "Berserk",
+      "inLibrary": true,
+      "libraryAt": 1766200000000,
+      "categories": ["Manga"],
+      "categoriesAt": 1766250000000,
+      "chapters": [
+        { "sourceChapterId": "b1", "number": 1, "isRead": true, "readAt": 1766280000000, "lastPageRead": 0, "pageAt": 0 },
+        { "sourceChapterId": "b2", "number": 2, "isRead": false, "readAt": 0, "lastPageRead": 7, "pageAt": 1766281000000 },
+        { "sourceChapterId": "b9", "number": 9, "title": "Not listed on the Mac yet", "isRead": true, "readAt": 1766282000000 }
+      ]
+    },
+    {
+      "sourceKey": "mangadex::vagabond",
+      "sourceMangaId": "vagabond",
+      "title": "Vagabond",
+      "author": "Inoue Takehiko",
+      "coverUrl": "https://example.com/vagabond.jpg",
+      "inLibrary": true,
+      "libraryAt": 1766260000000,
+      "categories": ["Manga"],
+      "categoriesAt": 1766260000000,
+      "chapters": [
+        { "sourceChapterId": "v1", "number": 1, "isRead": true, "readAt": 1766261000000 }
+      ]
+    },
+    {
+      "sourceKey": "mangadex::notkept",
+      "title": "Read once, never added",
+      "inLibrary": false,
+      "libraryAt": 0,
+      "chapters": [{ "sourceChapterId": "n1", "isRead": true, "readAt": 1766262000000 }]
+    }
+  ]
+}

@@ -15,6 +15,7 @@ struct BackupSettingsPane: View {
                         Text("Signed in as \(drive.email ?? "your Google account")")
                             .textSelection(.enabled)
                         DriveCheckLine(check: drive.check)
+                        SyncLine(sync: model.readingSync)
                         HStack(spacing: 12) {
                             Button("Check Again") { Task { await drive.checkDrive() } }
                                 .disabled(isChecking(drive.check))
@@ -40,6 +41,24 @@ struct BackupSettingsPane: View {
 
     private func isChecking(_ check: DriveConnection.Check?) -> Bool {
         if case .checking = check { true } else { false }
+    }
+}
+
+/// Reading sync with the Android app: when it last ran, or why it failed.
+private struct SyncLine: View {
+    let sync: ReadingSync
+
+    var body: some View {
+        if let error = sync.error {
+            Text("Reading sync failed: \(error)")
+                .yomiText(YomiTheme.labelSm)
+                .foregroundStyle(YomiTheme.Palette.warning.color)
+                .fixedSize(horizontal: false, vertical: true)
+        } else if let last = sync.lastSynced {
+            SettingsCaption("Reading progress last synced \(last.formatted(.relative(presentation: .named))), through the “Yomi Sync” folder.")
+        } else {
+            SettingsCaption(sync.isSyncing ? "Syncing reading progress…" : "Reading progress not synced yet. It syncs through a “Yomi Sync” folder.")
+        }
     }
 }
 

@@ -77,19 +77,26 @@ extension AppDatabase {
     public func addToLibrary(mangaID: Int64, at date: Date = Date()) async throws {
         try await writer.write { db in
             try db.execute(
-                sql: "UPDATE manga SET inLibrary = 1, dateAdded = COALESCE(dateAdded, ?) WHERE id = ?",
-                arguments: [date, mangaID])
+                sql: """
+                    UPDATE manga SET libraryAt = CASE WHEN inLibrary THEN libraryAt ELSE ? END,
+                        inLibrary = 1, dateAdded = COALESCE(dateAdded, ?) WHERE id = ?
+                    """,
+                arguments: [SyncTime.ms(date), date, mangaID])
         }
     }
 
     /// Adds a title to a category or takes it out.
-    public func setCategory(_ categoryID: Int64, contains: Bool, mangaID: Int64) async throws {
+    public func setCategory(_ categoryID: Int64, contains: Bool, mangaID: Int64, at date: Date = Date()) async throws {
         try await writer.write { db in
             if contains {
                 try MangaCategoryRecord(mangaID: mangaID, categoryID: categoryID).insert(db, onConflict: .ignore)
             } else {
                 try db.execute(
                     sql: "DELETE FROM manga_category WHERE mangaID = ? AND categoryID = ?", arguments: [mangaID, categoryID])
+            }
+            if db.changesCount > 0 {
+                try db.execute(
+                    sql: "UPDATE manga SET categoriesAt = ? WHERE id = ?", arguments: [SyncTime.ms(date), mangaID])
             }
         }
     }
@@ -101,6 +108,8 @@ extension AppDatabase {
         try await writer.write { db in
             guard let manga = try MangaRecord.fetchOne(db, key: mangaID) else { return }
             try manga.addToCategories(db, names: [name])
+            try db.execute(
+                sql: "UPDATE manga SET categoriesAt = ? WHERE id = ?", arguments: [SyncTime.ms(Date()), mangaID])
         }
     }
 }

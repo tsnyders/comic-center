@@ -115,6 +115,8 @@ extension AppDatabase {
             }
         }
         try manga.update(db)
+        // Progress from another device for chapters that were not listed here yet.
+        try AppDatabase.applyPendingSync(db, mangaID: mangaID)
         return result
     }
 }

@@ -22,12 +22,14 @@ public enum DriveError: Error, Equatable, LocalizedError {
     }
 }
 
-/// A file in the backups folder.
+/// A file in the backups or sync folder.
 public struct DriveFile: Sendable, Equatable {
     public let id: String
     public let name: String
     public let size: Int64
     public let createdTime: Date?
+    /// Only the sync listing asks for it.
+    public var modifiedTime: Date? = nil
 }
 
 /// The Drive account behind the token (`about.get?fields=user`).
@@ -55,15 +57,15 @@ public struct DriveClient: Sendable {
         return try decode(About.self, data).user
     }
 
-    /// The "Yomi Backups" folder's ID, created in My Drive when there is none.
-    public func findOrCreateFolder() async throws -> String {
-        let query = "name='\(Self.folderName)' and mimeType='\(Self.folderType)' and trashed=false"
+    /// The ID of the folder `name` ("Yomi Backups" or "Yomi Sync"), created in My Drive when there is none.
+    public func findOrCreateFolder(named name: String = DriveClient.folderName) async throws -> String {
+        let query = "name='\(name)' and mimeType='\(Self.folderType)' and trashed=false"
         let found = try await send(get("files", ["q": query, "spaces": "drive", "fields": "files(id)"]))
         if let id = try decode(Listing.self, found).files.first?.id { return id }
         var request = URLRequest(url: Self.url(Self.apiURL.appending(path: "files"), ["fields": "id"]))
         request.httpMethod = "POST"
         request.setValue("application/json; charset=UTF-8", forHTTPHeaderField: "Content-Type")
-        request.httpBody = try Self.json(["name": Self.folderName, "mimeType": Self.folderType])
+        request.httpBody = try Self.json(["name": name, "mimeType": Self.folderType])
         let created = try await send(request)
         return try decode(Created.self, created).id
     }
@@ -71,7 +73,11 @@ public struct DriveClient: Sendable {
     /// Uploads `data` as `name` into the backups folder in one multipart request; returns its ID.
     @discardableResult
     public func upload(_ data: Data, name: String) async throws -> String {
-        let folder = try await findOrCreateFolder()
+        try await create(data, name: name, folder: findOrCreateFolder())
+    }
+
+    /// Uploads `data` as a new file `name` in `folder` in one multipart request; returns its ID.
+    public func create(_ data: Data, name: String, folder: String) async throws -> String {
         let request = try Self.uploadRequest(data, name: name, folder: folder, boundary: Self.boundary(avoiding: data))
         let created = try await send(request)
         return try decode(Created.self, created).id
@@ -90,6 +96,28 @@ public struct DriveClient: Sendable {
                 id: file.id, name: file.name ?? "backup.json", size: file.size.flatMap { Int64($0) } ?? 0,
                 createdTime: file.createdTime.flatMap(Self.date))
         }
+    }
+
+    /// Every file in `folder` with its last change (the sync listing).
+    public func files(in folder: String) async throws -> [DriveFile] {
+        let data = try await send(get("files", [
+            "q": "'\(folder)' in parents and trashed=false",
+            "fields": "files(id,name,modifiedTime)",
+        ]))
+        return try decode(Listing.self, data).files.map { (file: Listing.Item) in
+            DriveFile(
+                id: file.id, name: file.name ?? "", size: 0, createdTime: nil,
+                modifiedTime: file.modifiedTime.flatMap(Self.date))
+        }
+    }
+
+    /// Replaces the contents of file `id` with `data` (JSON). A file deleted in Drive throws `DriveError.notFound`.
+    public func update(_ id: String, data: Data) async throws {
+        var request = URLRequest(url: Self.url(Self.uploadURL.appending(path: id), ["uploadType": "media"]))
+        request.httpMethod = "PATCH"
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.httpBody = data
+        _ = try await send(request)
     }
 
     /// A backup's bytes, ready for `BackupImportFlow.fileLoaded`.
@@ -184,6 +212,7 @@ public struct DriveClient: Sendable {
             /// Drive sends int64 as a string.
             let size: String?
             let createdTime: String?
+            let modifiedTime: String?
         }
         let files: [Item]
     }

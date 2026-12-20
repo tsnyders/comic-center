@@ -23,19 +23,29 @@ extension ChapterRecord {
 extension AppDatabase {
     /// Marks chapters read or unread. Unread also clears the page reached, so the chapter
     /// starts again from the beginning; when it was read is kept for History.
-    public func setRead(_ isRead: Bool, chapterIDs: [Int64]) async throws {
+    /// Changes record their time (ms) for sync.
+    public func setRead(_ isRead: Bool, chapterIDs: [Int64], at date: Date = Date()) async throws {
         guard !chapterIDs.isEmpty else { return }
+        let at = SyncTime.ms(date)
         try await writer.write { db in
             let ids = chapterIDs.map(String.init).joined(separator: ",")
-            try db.execute(
-                sql: isRead
-                    ? "UPDATE chapter SET isRead = 1 WHERE id IN (\(ids))"
-                    : "UPDATE chapter SET isRead = 0, lastPageRead = 0 WHERE id IN (\(ids))")
+            if isRead {
+                try db.execute(
+                    sql: "UPDATE chapter SET isRead = 1, readStateAt = ? WHERE id IN (\(ids)) AND isRead = 0",
+                    arguments: [at])
+            } else {
+                try db.execute(sql: """
+                    UPDATE chapter SET readStateAt = CASE WHEN isRead THEN ? ELSE readStateAt END,
+                        pageAt = CASE WHEN lastPageRead != 0 THEN ? ELSE pageAt END,
+                        isRead = 0, lastPageRead = 0
+                    WHERE id IN (\(ids))
+                    """, arguments: [at, at])
+            }
         }
     }
 
     /// Marks every chapter before this one in reading order as read.
-    public func markPreviousRead(chapterID: Int64) async throws {
+    public func markPreviousRead(chapterID: Int64, at date: Date = Date()) async throws {
         try await writer.write { db in
             guard let chapter = try ChapterRecord.fetchOne(db, key: chapterID) else { return }
             let ordered = try Int64.fetchAll(
@@ -43,7 +53,9 @@ extension AppDatabase {
                 arguments: [chapter.mangaID])
             guard let index = ordered.firstIndex(of: chapterID), index > 0 else { return }
             let ids = ordered[..<index].map(String.init).joined(separator: ",")
-            try db.execute(sql: "UPDATE chapter SET isRead = 1 WHERE id IN (\(ids))")
+            try db.execute(
+                sql: "UPDATE chapter SET isRead = 1, readStateAt = ? WHERE id IN (\(ids)) AND isRead = 0",
+                arguments: [SyncTime.ms(date)])
         }
     }
 }

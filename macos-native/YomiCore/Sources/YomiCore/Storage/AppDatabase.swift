@@ -127,6 +127,54 @@ public final class AppDatabase: Sendable {
                 t.add(column: "isCleared", .boolean).notNull().defaults(to: false)
             }
         }
+        migrator.registerMigration("v7") { db in
+            // Reading sync (docs/sync-format.md): when each group last changed, in ms since 1970.
+            // Data from before sync takes its date added / last read, so any real change wins.
+            try db.alter(table: "manga") { t in
+                t.add(column: "libraryAt", .integer).notNull().defaults(to: 0)
+                t.add(column: "categoriesAt", .integer).notNull().defaults(to: 0)
+            }
+            try db.alter(table: "chapter") { t in
+                // `readAt` already holds when a chapter was last opened (History).
+                t.add(column: "readStateAt", .integer).notNull().defaults(to: 0)
+                t.add(column: "pageAt", .integer).notNull().defaults(to: 0)
+            }
+            try db.alter(table: "category") { t in
+                t.add(column: "changedAt", .integer).notNull().defaults(to: 0)
+            }
+            // Dates are stored as UTC text; julianday reads them.
+            let ms = { (column: String) in "CAST(ROUND((julianday(\(column)) - 2440587.5) * 86400000) AS INTEGER)" }
+            try db.execute(sql: """
+                UPDATE manga SET libraryAt = \(ms("dateAdded")), categoriesAt = \(ms("dateAdded"))
+                WHERE dateAdded IS NOT NULL
+                """)
+            try db.execute(sql: """
+                UPDATE chapter SET readStateAt = \(ms("readAt")), pageAt = \(ms("readAt"))
+                WHERE readAt IS NOT NULL
+                """)
+            for (table, column) in [("manga", "libraryAt"), ("manga", "categoriesAt"),
+                                    ("chapter", "readStateAt"), ("chapter", "pageAt")] {
+                try db.create(index: "\(table)_on_\(column)", on: table, columns: [column])
+            }
+            // A category another device deleted, kept so an older copy does not bring it back.
+            try db.create(table: "category_tombstone") { t in
+                t.primaryKey("name", .text)
+                t.column("sortOrder", .integer).notNull()
+                t.column("at", .integer).notNull()
+            }
+            // Another device's progress for a chapter not listed here yet; applied when a refresh adds it.
+            try db.create(table: "sync_pending_chapter") { t in
+                t.column("mangaID", .integer).notNull().references("manga", onDelete: .cascade)
+                t.column("sourceChapterID", .text).notNull()
+                t.column("number", .double)
+                t.column("title", .text)
+                t.column("isRead", .boolean)
+                t.column("readAt", .integer)
+                t.column("lastPageRead", .integer)
+                t.column("pageAt", .integer)
+                t.primaryKey(["mangaID", "sourceChapterID"])
+            }
+        }
         return migrator
     }
 }

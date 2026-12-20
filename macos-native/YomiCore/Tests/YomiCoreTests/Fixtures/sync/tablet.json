@@ -1,0 +1,23 @@
+{
+  "v": 1,
+  "deviceId": "tablet-2",
+  "platform": "android",
+  "writtenAt": 1766310000000,
+  "categories": [
+    { "name": "Manga", "exists": true, "order": 0, "at": 1766210000000 },
+    { "name": "Seinen", "exists": true, "order": 1, "at": 1766305000000 }
+  ],
+  "manga": [
+    {
+      "sourceKey": "mangadex::berserk",
+      "sourceMangaId": "berserk",
+      "inLibrary": true,
+      "libraryAt": 1766200000000,
+      "categories": ["Manga", "Seinen"],
+      "categoriesAt": 1766306000000,
+      "chapters": [
+        { "sourceChapterId": "b2", "number": 2, "isRead": true, "readAt": 1766307000000, "lastPageRead": 3, "pageAt": 1766270000000 }
+      ]
+    }
+  ]
+}

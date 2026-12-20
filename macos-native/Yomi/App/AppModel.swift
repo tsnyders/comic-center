@@ -32,7 +32,9 @@ final class AppModel {
     var backupNotice: BackupNotice?
 
     /// The Google Drive account backups go to (Settings › Backups).
-    let drive = DriveConnection()
+    let drive: DriveConnection
+    /// Reading progress shared with the Android app through the "Yomi Sync" folder.
+    let readingSync: ReadingSync
 
     /// The running or last Update Library: progress, new chapters, skipped titles, failures.
     private(set) var libraryUpdate: LibraryUpdateProgress?
@@ -41,7 +43,11 @@ final class AppModel {
 
     init() {
         YomiSettings.registerDefaults()
+        let drive = DriveConnection()
+        self.drive = drive
+        readingSync = ReadingSync(drive: drive)
         openDatabase()
+        readingSync.onMerged = { [weak self] in self?.refreshLibraryCount() }
     }
 
     /// Opens (or creates) Application Support/Yomi/yomi.sqlite, inside the app's sandbox container.
@@ -56,6 +62,7 @@ final class AppModel {
             self.database = database
             OnlineSources.database = database
             ChapterDownloadEngine.start(database: database)
+            readingSync.start(database: database)
             openError = nil
             refreshLibraryCount()
         } catch {

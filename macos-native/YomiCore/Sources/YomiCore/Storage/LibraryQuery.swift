@@ -87,17 +87,26 @@ extension AppDatabase {
     }
 
     /// Marks every chapter of a title read. History (`readAt`) is left alone.
-    public func markAllRead(mangaID: Int64) async throws {
+    public func markAllRead(mangaID: Int64, at date: Date = Date()) async throws {
         try await writer.write { db in
-            try db.execute(sql: "UPDATE chapter SET isRead = 1 WHERE mangaID = ? AND isRead = 0", arguments: [mangaID])
+            try db.execute(
+                sql: "UPDATE chapter SET isRead = 1, readStateAt = ? WHERE mangaID = ? AND isRead = 0",
+                arguments: [SyncTime.ms(date), mangaID])
         }
     }
 
     /// Takes a title out of the library and out of its categories. The row and its chapters
     /// stay, so reading history and progress survive adding it back.
-    public func removeFromLibrary(mangaID: Int64) async throws {
+    public func removeFromLibrary(mangaID: Int64, at date: Date = Date()) async throws {
+        let at = SyncTime.ms(date)
         try await writer.write { db in
-            try db.execute(sql: "UPDATE manga SET inLibrary = 0 WHERE id = ?", arguments: [mangaID])
+            try db.execute(sql: """
+                UPDATE manga SET libraryAt = CASE WHEN inLibrary THEN ? ELSE libraryAt END,
+                    categoriesAt = CASE WHEN EXISTS (SELECT 1 FROM manga_category WHERE mangaID = manga.id)
+                        THEN ? ELSE categoriesAt END,
+                    inLibrary = 0
+                WHERE id = ?
+                """, arguments: [at, at, mangaID])
             try db.execute(sql: "DELETE FROM manga_category WHERE mangaID = ?", arguments: [mangaID])
         }
     }
