@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
 import YomiCore
@@ -99,6 +100,15 @@ struct RootView: View {
             Button("OK") {}
         } message: {
             Text(model.backupError ?? "")
+        }
+        .alert(model.backupNotice?.title ?? "", isPresented: Binding(
+            get: { model.backupNotice != nil },
+            set: { if !$0 { model.backupNotice = nil } }
+        ), presenting: model.backupNotice) { notice in
+            Button("OK") {}
+            Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([notice.file]) }
+        } message: { notice in
+            Text(notice.message)
         }
     }
 }

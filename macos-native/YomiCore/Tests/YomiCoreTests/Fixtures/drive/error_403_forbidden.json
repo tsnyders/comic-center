@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": 403,
+    "message": "The user does not have sufficient permissions for file 1NotOurs.",
+    "errors": [{"message": "The user does not have sufficient permissions for file 1NotOurs.", "domain": "global", "reason": "insufficientFilePermissions"}]
+  }
+}

@@ -25,6 +25,8 @@ final class DriveConnection {
     var error: String?
 
     var canConnect: Bool { account != nil && !isConnecting }
+    /// Drive for backups, nil when not connected.
+    var client: DriveClient? { isSignedIn ? account.map(DriveClient.init(account:)) : nil }
 
     init() {
         Task { await restore() }
@@ -91,7 +93,7 @@ final class DriveConnection {
         guard let account, isSignedIn else { return }
         check = .checking
         do {
-            let user = try await GoogleDrive.user(account)
+            let user = try await DriveClient(account: account).user()
             if email == nil { email = user.emailAddress }
             check = .reachable(user)
         } catch {

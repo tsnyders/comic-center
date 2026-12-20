@@ -70,7 +70,7 @@ private struct BackUpNowCommand: View {
     let model: AppModel
 
     var body: some View {
-        Button("Back Up Now") {
+        Button(model.isUploadingBackup ? "Uploading Backup…" : "Back Up Now") {
             openWindow(id: "main")
             model.backUpNow()
         }

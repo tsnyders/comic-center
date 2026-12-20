@@ -238,7 +238,7 @@ private func signedIn(_ script: Script) async throws -> GoogleAccount {
             (200, "{\"user\":{\"kind\":\"drive#user\",\"displayName\":\"Reader\",\"emailAddress\":\"reader@example.com\",\"me\":true}}"),
         ])
         let account = try await signedIn(script)
-        let user = try await GoogleDrive.user(account)
+        let user = try await DriveClient(account: account).user()
         #expect(user == DriveUser(displayName: "Reader", emailAddress: "reader@example.com"))
         let requests = script.requests
         #expect(requests[1].url?.absoluteString == "https://www.googleapis.com/drive/v3/about?fields=user")
@@ -252,8 +252,8 @@ private func signedIn(_ script: Script) async throws -> GoogleAccount {
             (403, "{\"error\":{\"code\":403,\"message\":\"Drive API has not been used\",\"errors\":[{\"reason\":\"accessNotConfigured\"}]}}"),
         ])
         let account = try await signedIn(script)
-        await #expect(throws: GoogleError.server(status: 403, code: "accessNotConfigured", message: "Drive API has not been used")) {
-            _ = try await GoogleDrive.user(account)
+        await #expect(throws: DriveError.forbidden("Drive API has not been used")) {
+            _ = try await DriveClient(account: account).user()
         }
     }
 }

@@ -25,7 +25,11 @@ final class AppModel {
 
     /// File > Back Up Now: running, and why the last one failed (the main window shows an alert).
     private(set) var isBackingUp = false
+    /// The local backup is written and now going to Google Drive.
+    private(set) var isUploadingBackup = false
     var backupError: String?
+    /// How the Google Drive upload went; the main window shows it with Show in Finder.
+    var backupNotice: BackupNotice?
 
     /// The Google Drive account backups go to (Settings › Backups).
     let drive = DriveConnection()
@@ -157,18 +161,64 @@ final class AppModel {
     // MARK: Back Up Now
 
     /// Writes a plain Android-format backup to Application Support/Yomi/Backups, keeping the
-    /// newest 3, and reveals it in Finder.
+    /// newest 3. Connected to Google Drive: uploads it to "Yomi Backups", where the Android app
+    /// restores from, and says how that went. Not connected: reveals the file in Finder.
     func backUpNow() {
         guard let database, !isBackingUp else { return }
         isBackingUp = true
         Task {
+            defer {
+                isBackingUp = false
+                isUploadingBackup = false
+            }
+            let url: URL
             switch await Self.writeBackup(database) {
-            case .success(let url):
-                NSWorkspace.shared.activateFileViewerSelecting([url])
+            case .success(let saved): url = saved
             case .failure(let error):
                 backupError = error.localizedDescription
+                return
             }
-            isBackingUp = false
+            guard let client = drive.client else {
+                NSWorkspace.shared.activateFileViewerSelecting([url])
+                return
+            }
+            isUploadingBackup = true
+            switch await Self.upload(url, to: client) {
+            case .success:
+                backupNotice = BackupNotice(
+                    title: "Uploaded to Google Drive",
+                    message: "\(url.lastPathComponent) is in “\(DriveClient.folderName)” in your Google Drive and on this Mac.",
+                    file: url)
+            case .failure(let error):
+                backupNotice = BackupNotice(
+                    title: "Couldn’t upload to Google Drive",
+                    message: "\(error.localizedDescription) The backup is saved on this Mac.",
+                    file: url)
+            }
+        }
+    }
+
+    @concurrent
+    nonisolated private static func upload(_ url: URL, to client: DriveClient) async -> Result<Void, any Error> {
+        do {
+            try await client.upload(Data(contentsOf: url), name: url.lastPathComponent)
+            return .success(())
+        } catch {
+            return .failure(error)
+        }
+    }
+
+    /// Restore from Google Drive (step 5 adds the list to pick from): downloads the file and
+    /// hands it to the import sheet, which asks for a passphrase when it needs one.
+    func restoreFromDrive(fileID: String) {
+        guard let client = drive.client, canImport else { return }
+        Task {
+            do {
+                let file = try await client.download(fileID)
+                if let job = importFlow.fileLoaded(file) { run(job) }
+            } catch {
+                importFlow.fileFailed(error)
+            }
         }
     }
 
@@ -185,4 +235,12 @@ final class AppModel {
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         return Result { try Data(contentsOf: url) }
     }
+}
+
+/// The result of a Back Up Now that went to Google Drive.
+struct BackupNotice {
+    let title: String
+    let message: String
+    /// The local copy, for Show in Finder.
+    let file: URL
 }
