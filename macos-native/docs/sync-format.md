@@ -28,7 +28,7 @@ Plain UTF-8 JSON, no envelope, no encryption in v1. Times are integers, millisec
   ],
   "manga": [
     {
-      "sourceKey": "mangadex",
+      "sourceKey": "mangadex::abc-123",
       "sourceMangaId": "abc-123",
       "title": "Berserk",
       "coverUrl": "https://…",
@@ -56,7 +56,8 @@ Plain UTF-8 JSON, no envelope, no encryption in v1. Times are integers, millisec
 ```
 
 - `platform` is `mac` or `android`. Readers ignore unknown keys and must accept any key missing.
-- Identity: a manga is `(sourceKey, sourceMangaId)` after the same source-key alias normalisation the backup import uses (e.g. `manganelo` → current key). A chapter is `sourceChapterId` within its manga. These are the same values backup v2 writes.
+- Identity: a manga is its `sourceKey`, the same composite `source::manga` string backup v2 writes (`title.sourceKey` on the Mac, `m.sourceKey` on Android). `sourceMangaId` is informational. A chapter is `sourceChapterId` within its manga.
+- Old source names: before comparing or writing, both apps map legacy keys (such as `tachiyomi:<n>` and renamed sources) to current ones with the table in `macos-native/YomiCore/Sources/YomiCore/Storage/LegacySources.swift`. Android carries a copy of that table. Files always contain the current key.
 - Which manga to include: every manga in the library, every manga with any chapter progress, and removed ones (`inLibrary: false`) as tombstones.
 - Which chapters to include: those with `isRead: true`, `lastPageRead > 0`, or any recorded change time (so an un-read is carried too).
 - Each device writes its full merged view (its own changes plus everything it learned), keeping the original timestamps. Any one file is enough to set up a new device.
@@ -74,7 +75,8 @@ Four field groups, each with its own time:
 
 Category list entries: `exists`, `order`, time `at`, keyed by `name`.
 
-- The value with the later time wins. On a tie: `true` beats `false`, the larger page wins, and for categories the sorted-list comparison decides (any fixed rule, same on both platforms: the lexicographically larger JSON array).
+- The value with the later time wins. On a tie: `true` beats `false`, the larger page wins, and for a manga's categories the lexicographically larger sorted JSON array wins. Category list entries on a tie: `exists: true` beats removed, then the larger `order` wins.
+- Category `order` is advisory: an app that sorts categories its own way (Android sorts alphabetically) keeps and passes on `order` but needn't use it.
 - A missing group means "no information"; it never overwrites.
 - When a device applies a remote value it stores the remote time, not "now", so changes never bounce back and forth.
 - The rule is order-independent and idempotent: merging the same file twice changes nothing.
@@ -95,4 +97,5 @@ Remote titles and chapters not present locally:
 Triggers (only while signed in to Google; failures retry on the next trigger, no pop-ups, settings show "Last synced <time>" or the error):
 - Mac: launch, app becomes active, every 60 s while active, 5 s after a local change (debounced).
 - Android: launch, resume, 5 s after a local change (debounced), immediately when a chapter is marked read.
-- Page turns are debounced, so reading does not upload on every page.
+- Page turns are debounced (Android: 30 s of quiet; Mac: up to the 60 s cycle), so reading does not upload on every page.
+- Files whose `v` is not 1 are skipped and logged.
