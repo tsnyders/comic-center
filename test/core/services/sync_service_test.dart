@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:comic_center/core/database/models/chapter_entry.dart';
 import 'package:comic_center/core/database/models/manga_entry.dart';
+import 'package:comic_center/core/services/legacy_sources.dart';
 import 'package:comic_center/core/services/sync_service.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:isar/isar.dart';
@@ -143,6 +144,44 @@ void main() {
     });
   });
 
+  group('legacy source keys', () {
+    test('maps the three Tachiyomi sources like the Mac table', () {
+      expect(LegacySource.key('${LegacySource.allManga}::/manga/boMxbrZ8AB8H7qMvv/chainsaw-man')?.key,
+          'all_manga_en::boMxbrZ8AB8H7qMvv');
+      expect(LegacySource.key('${LegacySource.asuraScans}::/series/dungeon-odyssey')?.key,
+          'asurascans_en::dungeon-odyssey');
+      expect(LegacySource.key('${LegacySource.mangaTaro}::{"id":"156247","slug":"bl%C3%A4me"}')?.key,
+          'mangataro_en::bläme');
+      expect(LegacySource.chapterId(LegacySource.allManga, '/read/boMx/chainsaw-man/chapter-76.1-sub'),
+          'boMx|76.1');
+      expect(LegacySource.chapterId(LegacySource.asuraScans, '/series/dungeon-odyssey/chapter/148'),
+          'dungeon-odyssey::148::148');
+      expect(LegacySource.chapterId(LegacySource.asuraScans, '/series/dungeon-odyssey/chapter/14.5'),
+          'dungeon-odyssey::::14.5');
+      expect(LegacySource.chapterId(LegacySource.mangaTaro, '/read/{slug}/ch10-5-50291'), '50291');
+      expect(LegacySource.key('tachiyomi:1::/manga/x'), isNull);
+      expect(LegacySource.key('mangadex::abc'), isNull);
+    });
+
+    test('a legacy key in a file is read as its current key', () {
+      final f = SyncFile.parse(jsonEncode({
+        'v': 1,
+        'manga': [
+          {
+            'sourceKey': '${LegacySource.asuraScans}::/series/dungeon-odyssey',
+            'sourceMangaId': '/series/dungeon-odyssey',
+            'chapters': [
+              {'sourceChapterId': '/series/dungeon-odyssey/chapter/148', 'isRead': true, 'readAt': 5}
+            ],
+          }
+        ],
+      }));
+      final m = f.manga['asurascans_en::dungeon-odyssey']!;
+      expect(m.sourceMangaId, 'dungeon-odyssey');
+      expect(m.chapters.keys, ['dungeon-odyssey::148::148']);
+    });
+  });
+
   group('Isar apply', () {
     late Directory dir;
     late Isar isar;
@@ -260,6 +299,52 @@ void main() {
           .findFirst())!;
       expect(c2.lastPageRead, 6);
       expect(c2.pageChangedAt, 7000);
+    });
+
+    test('a tachiyomi:<n> title syncs under its current key', () async {
+      final m = MangaEntry()
+        ..title = 'Dungeon Odyssey'
+        ..sourceKey = '${LegacySource.asuraScans}::/series/dungeon-odyssey'
+        ..sourceId = LegacySource.asuraScans
+        ..sourceMangaId = '/series/dungeon-odyssey'
+        ..sourceUrl = ''
+        ..inLibrary = true;
+      await isar.writeTxn(() async {
+        await isar.mangaEntrys.put(m);
+        await isar.chapterEntrys.put(ChapterEntry()
+          ..mangaId = m.id
+          ..sourceChapterId = '/series/dungeon-odyssey/chapter/148'
+          ..title = '148'
+          ..lastPageRead = 3
+          ..pageChangedAt = 100);
+        await isar.chapterEntrys.put(ChapterEntry()
+          ..mangaId = m.id
+          ..sourceChapterId = '/series/dungeon-odyssey/chapter/149'
+          ..title = '149');
+      });
+      const current = 'asurascans_en::dungeon-odyssey';
+
+      // Written under the current key and chapter ids.
+      final view = await SyncStore.localView(isar,
+          deviceId: 'me', categories: {}, categoryNames: []);
+      expect(view.manga.keys, [current]);
+      expect(view.manga[current]!.chapters.keys, ['dungeon-odyssey::148::148']);
+
+      // A Mac file with the current key updates the legacy row, not a new one.
+      final r = await apply(SyncFile(manga: {
+        current: SyncManga(current, sourceMangaId: 'dungeon-odyssey', inLibrary: true, chapters: {
+          'dungeon-odyssey::149::149':
+              SyncChapter('dungeon-odyssey::149::149', isRead: true, readAt: 9000),
+        })
+      }));
+      expect(r.pending.manga, isEmpty);
+      expect(await isar.mangaEntrys.count(), 1);
+      final c149 = (await isar.chapterEntrys
+          .filter()
+          .sourceChapterIdEqualTo('/series/dungeon-odyssey/chapter/149')
+          .findFirst())!;
+      expect(c149.isRead, true);
+      expect(c149.readChangedAt, 9000);
     });
 
     test('category tombstone removes the name from the list', () async {

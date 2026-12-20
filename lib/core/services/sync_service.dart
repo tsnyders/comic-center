@@ -13,6 +13,7 @@ import '../database/models/chapter_entry.dart';
 import '../database/models/manga_entry.dart';
 import 'app_logger.dart';
 import 'google_drive_service.dart';
+import 'legacy_sources.dart';
 
 // ── Reading sync (docs/sync-format.md) ────────────────────────────────────────
 //
@@ -59,6 +60,14 @@ class SyncChapter {
         pageAt: _int(json['pageAt']));
   }
 
+  SyncChapter withId(String newId) => SyncChapter(newId,
+      number: number,
+      title: title,
+      isRead: isRead,
+      readAt: readAt,
+      lastPageRead: lastPageRead,
+      pageAt: pageAt);
+
   Map<String, Object?> toJson() => {
         'sourceChapterId': id,
         if (number != null) 'number': number,
@@ -101,14 +110,38 @@ class SyncManga {
     return i < 0 ? key : key.substring(0, i);
   }
 
-  /// The local identity for a file's `(sourceKey, sourceMangaId)`. Android's
-  /// backup restore matches `sourceKey` verbatim (it maps no aliases), so this
-  /// does too; a bare source id (no "::") is joined with the manga id.
+  /// The identity for a file's `(sourceKey, sourceMangaId)`: the composite
+  /// key; a bare source id (no "::", older files) is joined with the manga id.
+  /// Legacy keys are mapped afterwards by [current].
   static String? identity(String? sourceKey, String? sourceMangaId) {
     if (sourceKey == null || sourceKey.isEmpty) return null;
     if (sourceKey.contains('::')) return sourceKey;
     if (sourceMangaId == null || sourceMangaId.isEmpty) return null;
     return '$sourceKey::$sourceMangaId';
+  }
+
+  /// This title under its current key and chapter ids ([LegacySource]), or
+  /// itself when the key is not a mapped legacy key.
+  SyncManga current() {
+    final mapped = LegacySource.key(key);
+    if (mapped == null) return this;
+    final legacy = sourceId;
+    final out = SyncManga(mapped.key,
+        sourceMangaId: mapped.mangaId,
+        title: title,
+        coverUrl: coverUrl,
+        sourceUrl: mapped.url,
+        author: author,
+        artist: artist,
+        inLibrary: inLibrary,
+        libraryAt: libraryAt,
+        categories: categories,
+        categoriesAt: categoriesAt);
+    for (final c in chapters.values) {
+      final id = LegacySource.chapterId(legacy, c.id) ?? c.id;
+      out.chapters[id] = SyncMerge.chapter(out.chapters[id], c.withId(id));
+    }
+    return out;
   }
 
   static SyncManga? fromJson(Object? json) {
@@ -137,7 +170,8 @@ class SyncManga {
             ? cats.cast<String>().toList()
             : null,
         categoriesAt: _int(json['categoriesAt']),
-        chapters: chapters);
+        chapters: chapters)
+        .current();
   }
 
   Map<String, Object?> toJson() => {
@@ -310,8 +344,8 @@ abstract final class SyncMerge {
         chapters: chapters);
   }
 
-  /// Category list entries, keyed by name. The spec gives no tie rule here, so
-  /// `exists: true` beats false, then the larger order wins.
+  /// Category list entries, keyed by name. On a tie `exists: true` beats
+  /// false, then the larger order wins.
   static SyncCategory category(SyncCategory? a, SyncCategory b) {
     if (a == null) return b;
     final ta = a.at ?? 0, tb = b.at ?? 0;
@@ -378,7 +412,8 @@ abstract final class SyncStore {
           libraryAt: _orFallback(m.libraryChangedAt, m.addedToLibrary),
           categories: [...m.categories],
           categoriesAt: _orFallback(m.categoriesChangedAt, m.addedToLibrary),
-          chapters: {for (final c in chapters) c.sourceChapterId: chapterView(c)});
+          chapters: {for (final c in chapters) c.sourceChapterId: chapterView(c)})
+      .current();
 
   /// Library titles, titles with progress, and removed titles (tombstones),
   /// each with its chapters that carry progress or a change time.
@@ -415,8 +450,8 @@ abstract final class SyncStore {
 
     final file = SyncFile(deviceId: deviceId);
     for (final m in [...listed, ...withProgress]) {
-      file.manga[m.sourceKey] =
-          SyncMerge.manga(file.manga[m.sourceKey], mangaView(m, byManga[m.id] ?? const []));
+      final view = mangaView(m, byManga[m.id] ?? const []);
+      file.manga[view.key] = SyncMerge.manga(file.manga[view.key], view);
     }
     file.categories.addAll(localCategories(categories, categoryNames));
     return file;
@@ -448,9 +483,20 @@ abstract final class SyncStore {
     var changed = false;
 
     await isar.writeTxn(() async {
+      // Local titles still under a legacy key, by their current key.
+      final legacy = {
+        for (final m in await isar.mangaEntrys
+            .filter()
+            .anyOf(LegacySource.ids, (q, String id) => q.sourceIdEqualTo(id))
+            .findAll())
+          if (LegacySource.key(m.sourceKey) case final k?) k.key: m
+      };
       for (final rm in remote.manga.values) {
-        var local =
-            await isar.mangaEntrys.filter().sourceKeyEqualTo(rm.key).findFirst();
+        var local = await isar.mangaEntrys
+                .filter()
+                .sourceKeyEqualTo(rm.key)
+                .findFirst() ??
+            legacy[rm.key];
         if (local == null) {
           if (rm.inLibrary != true) {
             pending.manga[rm.key] = rm;
@@ -519,13 +565,14 @@ abstract final class SyncStore {
     ChapterEntry? latest;
     var latestAt = _ms(local.lastReadAt);
     final missing = <String, SyncChapter>{};
+    final byId = {
+      for (final c
+          in await isar.chapterEntrys.filter().mangaIdEqualTo(local.id).findAll())
+        LegacySource.chapterId(local.sourceId, c.sourceChapterId) ??
+            c.sourceChapterId: c
+    };
     for (final rc in rm.chapters.values) {
-      final lc = await isar.chapterEntrys
-          .filter()
-          .mangaIdEqualTo(local.id)
-          .and()
-          .sourceChapterIdEqualTo(rc.id)
-          .findFirst();
+      final lc = byId[rc.id];
       if (lc == null) {
         missing[rc.id] = rc;
         continue;
