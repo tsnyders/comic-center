@@ -175,6 +175,10 @@ public final class AppDatabase: Sendable {
                 t.primaryKey(["mangaID", "sourceChapterID"])
             }
         }
+        migrator.registerMigration("v8") { db in
+            // MangaTown joined the mapped legacy sources; titles v4 left alone move now.
+            try LegacySource.migrate(db)
+        }
         return migrator
     }
 }
