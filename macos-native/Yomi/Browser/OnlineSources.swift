@@ -47,6 +47,7 @@ enum OnlineSources {
             WeebCentralSource(clearance: clearance),
             FlameComicsSource(clearance: clearance),
             WebtoonsSource(clearance: clearance),
+            MangaTownSource(clearance: clearance),
         ]
     }
 }
