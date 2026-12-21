@@ -3,13 +3,15 @@ import GRDB
 
 /// Titles in Android backups that were added through Tachiyomi extensions still carry
 /// `tachiyomi:<number>` source ids and Tachiyomi's site paths as ids. The Android app has no
-/// mapping for them, so they cannot refresh. These three sites have Mac sources; this maps
+/// mapping for them, so they cannot refresh. These sites have Mac sources; this maps
 /// their ids to those sources' own formats. Everything else is left alone.
 enum LegacySource {
     static let allManga = "tachiyomi:4709139914729853090"
     static let asuraScans = "tachiyomi:6247824327199706550"
     static let mangaTaro = "tachiyomi:8358097306709528603"
-    static let ids = [allManga, asuraScans, mangaTaro]
+    /// MD5("mangatown/en/1"); Tachiyomi's MangaHere is 2488379533137806105.
+    static let mangaTown = "tachiyomi:2703831045012166262"
+    static let ids = [allManga, asuraScans, mangaTaro, mangaTown]
 
     struct Manga: Equatable {
         let sourceID: String
@@ -38,6 +40,10 @@ enum LegacySource {
             guard !slug.contains("/") else { return nil }
             let path = slug.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? slug
             return Manga(sourceID: "mangataro_en", mangaID: slug, url: URL(string: "https://mangataro.org/manga/\(path)"))
+        case mangaTown:
+            // "/manga/tsuki_ga_michibiku_isekai_douchuu/"
+            guard let slug = mangaID.wholeMatch(of: #/^/manga/([A-Za-z0-9_-]+)/?/#)?.1 else { return nil }
+            return Manga(sourceID: "mangatown_en", mangaID: String(slug), url: URL(string: "https://www.mangatown.com/manga/\(slug)/"))
         default:
             return nil
         }
@@ -63,6 +69,11 @@ enum LegacySource {
             // "/read/blame/ch3-156265", "/read/{slug}/ch10-5-50291" → "156265"
             guard let id = chapterID.wholeMatch(of: #/^/read/[^/]+/ch[^/]*-([0-9]+)/?/#)?.1 else { return nil }
             return String(id)
+        case mangaTown:
+            // "/manga/{slug}/c107.2/", "/manga/{slug}/v01/c001/" → "{slug}/c107.2", MangaTownSource's ids
+            guard let match = chapterID.wholeMatch(of: #/^/manga/([A-Za-z0-9_-]+/(?:v[0-9A-Za-z.]+/)?c[0-9.]+)/?/#)
+            else { return nil }
+            return String(match.1)
         default:
             return nil
         }

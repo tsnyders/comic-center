@@ -8,7 +8,7 @@ import Testing
 private let allManga = "tachiyomi:4709139914729853090"
 private let asura = "tachiyomi:6247824327199706550"
 private let mangaTaro = "tachiyomi:8358097306709528603"
-private let mangaHere = "tachiyomi:2703831045012166262"
+private let mangaTown = "tachiyomi:2703831045012166262"
 
 @Test func legacyMangaIDsMapToTheMacSources() {
     #expect(LegacySource.manga(sourceID: allManga, mangaID: "/manga/boMxbrZ8AB8H7qMvv/chainsaw-man") == .init(
@@ -24,7 +24,11 @@ private let mangaHere = "tachiyomi:2703831045012166262"
     #expect(tsukihime?.url?.absoluteString
         == "https://mangataro.org/manga/tsukihime%EF%BC%8Da-piece-of-blue-glass-moon%EF%BC%8Danthology-comic-star")
 
-    #expect(LegacySource.manga(sourceID: mangaHere, mangaID: "/manga/tsuki_ga_michibiku_isekai_douchuu/") == nil)
+    #expect(LegacySource.manga(sourceID: mangaTown, mangaID: "/manga/tsuki_ga_michibiku_isekai_douchuu/") == .init(
+        sourceID: "mangatown_en", mangaID: "tsuki_ga_michibiku_isekai_douchuu",
+        url: URL(string: "https://www.mangatown.com/manga/tsuki_ga_michibiku_isekai_douchuu/")))
+    #expect(LegacySource.manga(sourceID: mangaTown, mangaID: "/manga/a/c001/") == nil)
+    #expect(LegacySource.manga(sourceID: "tachiyomi:2488379533137806105", mangaID: "/manga/tsuki_ga_michibiku_isekai_douchuu/") == nil)
     #expect(LegacySource.manga(sourceID: asura, mangaID: "/series/a/b") == nil)
     #expect(LegacySource.manga(sourceID: mangaTaro, mangaID: "not json") == nil)
 }
@@ -40,7 +44,9 @@ private let mangaHere = "tachiyomi:2703831045012166262"
     #expect(chapter(mangaTaro, "/read/blame/ch3-156265") == "156265")
     #expect(chapter(mangaTaro, "/read/tsukihime－a-piece-of-blue-glass-moon－anthology-comic-star/ch10-5-364993") == "364993")
     #expect(chapter(allManga, "/read/boMxbrZ8AB8H7qMvv/chainsaw-man/chapter-231-raw") == nil)
-    #expect(chapter(mangaHere, "/manga/x/c001/1.html") == nil)
+    #expect(chapter(mangaTown, "/manga/tsuki_ga_michibiku_isekai_douchuu/c107.2/") == "tsuki_ga_michibiku_isekai_douchuu/c107.2")
+    #expect(chapter(mangaTown, "/manga/x/v01/c001/") == "x/v01/c001")
+    #expect(chapter(mangaTown, "/manga/x/c001/1.html") == nil)
 }
 
 // MARK: - Backup import
@@ -64,7 +70,7 @@ private func chapters(_ db: AppDatabase, _ sourceKey: String) throws -> [Chapter
         "all_manga_en::BAaPmqouaMFtsHhYL", "all_manga_en::boMxbrZ8AB8H7qMvv", "all_manga_en::mRv3K23yp6AMasgYr",
         "asurascans_en::dukedoms-legendary-prodigy", "asurascans_en::dungeon-odyssey",
         "mangataro_en::blame", "mangataro_en::tsukihime－a-piece-of-blue-glass-moon－anthology-comic-star",
-        "tachiyomi:2703831045012166262::/manga/tsuki_ga_michibiku_isekai_douchuu/",
+        "mangatown_en::tsuki_ga_michibiku_isekai_douchuu",
     ])
 
     let chainsaw = try manga(db, "all_manga_en::boMxbrZ8AB8H7qMvv")
@@ -85,8 +91,12 @@ private func chapters(_ db: AppDatabase, _ sourceKey: String) throws -> [Chapter
     #expect(try chapters(db, dungeon.sourceKey).map(\.sourceChapterID)
         == ["dungeon-odyssey::147::147", "dungeon-odyssey::148::148"])
 
-    let untouched = try manga(db, "tachiyomi:2703831045012166262::/manga/tsuki_ga_michibiku_isekai_douchuu/")
-    #expect(untouched.sourceID == mangaHere)
+    let moon = try manga(db, "mangatown_en::tsuki_ga_michibiku_isekai_douchuu")
+    #expect(moon.sourceMangaID == "tsuki_ga_michibiku_isekai_douchuu")
+    #expect(moon.url?.absoluteString == "https://www.mangatown.com/manga/tsuki_ga_michibiku_isekai_douchuu/")
+    #expect(try chapters(db, moon.sourceKey).allSatisfy { (row: ChapterRecord) -> Bool in
+        row.sourceChapterID.hasPrefix("tsuki_ga_michibiku_isekai_douchuu/c") && !row.sourceChapterID.hasSuffix("/")
+    })
 
     // Importing again changes nothing.
     try db.importBackup(Fixture.data("backup/backup_legacy_tachiyomi.json"))
@@ -177,7 +187,7 @@ private func legacyDatabase() throws -> DatabaseQueue {
             "Tsukihime")
         try chapter(tsukihime, "/read/tsukihime－a-piece-of-blue-glass-moon－anthology-comic-star/ch11-364995", 11)
 
-        let other = try title(mangaHere, "/manga/tsuki_ga_michibiku_isekai_douchuu/", "Tsuki ga Michibiku")
+        let other = try title(mangaTown, "/manga/tsuki_ga_michibiku_isekai_douchuu/", "Tsuki ga Michibiku")
         try chapter(other, "/manga/tsuki_ga_michibiku_isekai_douchuu/c001/", 1, read: true)
     }
     return queue
@@ -190,7 +200,7 @@ private func legacyDatabase() throws -> DatabaseQueue {
     #expect(keys == [
         "all_manga_en::boMxbrZ8AB8H7qMvv", "asurascans_en::dungeon-odyssey",
         "mangataro_en::tsukihime－a-piece-of-blue-glass-moon－anthology-comic-star",
-        "tachiyomi:2703831045012166262::/manga/tsuki_ga_michibiku_isekai_douchuu/",
+        "mangatown_en::tsuki_ga_michibiku_isekai_douchuu",
     ])
 
     let chainsaw = try manga(db, "all_manga_en::boMxbrZ8AB8H7qMvv")
@@ -218,7 +228,29 @@ private func legacyDatabase() throws -> DatabaseQueue {
     let tsukihime = try manga(db, "mangataro_en::tsukihime－a-piece-of-blue-glass-moon－anthology-comic-star")
     #expect(try chapters(db, tsukihime.sourceKey).map(\.sourceChapterID) == ["364995"])
 
-    let other = try manga(db, "tachiyomi:2703831045012166262::/manga/tsuki_ga_michibiku_isekai_douchuu/")
-    #expect(try chapters(db, other.sourceKey).map(\.sourceChapterID) == ["/manga/tsuki_ga_michibiku_isekai_douchuu/c001/"])
+    let other = try manga(db, "mangatown_en::tsuki_ga_michibiku_isekai_douchuu")
+    #expect(try chapters(db, other.sourceKey).map(\.sourceChapterID) == ["tsuki_ga_michibiku_isekai_douchuu/c001"])
     #expect(try db.writer.read { try ChapterRecord.fetchCount($0) } == 7)
+}
+
+@Test func migrationV8MovesMangaTownTitlesThatV4LeftAlone() throws {
+    // A database that ran v4 to v7 before MangaTown was mapped still holds the legacy row.
+    let queue = try DatabaseQueue()
+    try AppDatabase.migrator.migrate(queue, upTo: "v7")
+    try queue.write { db in
+        var record = MangaRecord(
+            sourceID: mangaTown, sourceMangaID: "/manga/tsuki_ga_michibiku_isekai_douchuu/", title: "Tsuki ga Michibiku",
+            inLibrary: true, lastChapterID: "/manga/tsuki_ga_michibiku_isekai_douchuu/c002/", lastPage: 3)
+        try record.insert(db)
+        var chapter = ChapterRecord(
+            mangaID: try #require(record.id), sourceChapterID: "/manga/tsuki_ga_michibiku_isekai_douchuu/c002/",
+            title: "Chapter 2", number: 2, isRead: true, lastPageRead: 3)
+        try chapter.insert(db)
+    }
+    let db = try AppDatabase(queue)
+    let title = try manga(db, "mangatown_en::tsuki_ga_michibiku_isekai_douchuu")
+    #expect(title.inLibrary && title.lastChapterID == "tsuki_ga_michibiku_isekai_douchuu/c002" && title.lastPage == 3)
+    let rows = try chapters(db, title.sourceKey)
+    #expect(rows.map { (row: ChapterRecord) -> String in row.sourceChapterID } == ["tsuki_ga_michibiku_isekai_douchuu/c002"])
+    #expect(rows.first?.isRead == true && rows.first?.lastPageRead == 3)
 }

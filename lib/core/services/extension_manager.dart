@@ -11,6 +11,7 @@ abstract final class ExtensionManager {
     final entries =
         await isar.sourceEntrys.filter().isEnabledEqualTo(true).findAll();
     return entries
+        .where((e) => !ExtensionFactory.hiddenSourceIds.contains(e.sourceId))
         .map((e) => ExtensionFactory.create(e.sourceId))
         .whereType<MangaSource>()
         .toList();
@@ -26,6 +27,7 @@ abstract final class ExtensionManager {
     required String language,
     bool hasNsfw = false,
   }) async {
+    if (ExtensionFactory.hiddenSourceIds.contains(sourceId)) return null;
     final source = ExtensionFactory.create(sourceId);
     if (source == null) return null;
 
