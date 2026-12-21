@@ -45,6 +45,12 @@ final class ReaderModel {
     /// Width over height of every page decoded so far, so the strip keeps its layout
     /// when a page is dropped.
     private(set) var aspects: [Int: CGFloat] = [:]
+    /// Each decoded page's original size in pixels, for Original Size.
+    private(set) var pixels: [Int: CGSize] = [:]
+    /// The window's zoom, kept across pages and chapters.
+    private(set) var zoom = ReaderZoom()
+    /// Where in the window the last zoom was aimed; nil for the window's centre (menu and keys).
+    @ObservationIgnored private(set) var zoomAnchor: CGPoint?
     /// The current page; in spreads the first page of the spread.
     private(set) var page = 0
     private(set) var showsEndPrompt = false
@@ -104,7 +110,15 @@ final class ReaderModel {
         ReaderActions(
             hasNext: nextChapter != nil, hasPrevious: previousChapter != nil,
             next: { [weak self] in self?.openNeighbour(1) },
-            previous: { [weak self] in self?.openNeighbour(-1) })
+            previous: { [weak self] in self?.openNeighbour(-1) },
+            zoom: zoom,
+            setZoom: { [weak self] in self?.setZoom($0) })
+    }
+
+    /// Zooms keeping `anchor` (a point in the window) in place; nil keeps the centre.
+    func setZoom(_ zoom: ReaderZoom, at anchor: CGPoint? = nil) {
+        zoomAnchor = anchor
+        self.zoom = zoom
     }
 
     private func neighbour(_ offset: Int) -> ChapterRecord? {
@@ -324,6 +338,7 @@ final class ReaderModel {
                 guard !Task.isCancelled else { return }
                 pages[index] = .loaded(bitmap)
                 aspects[index] = bitmap.aspect
+                pixels[index] = bitmap.pixels
             } catch {
                 guard !Task.isCancelled, !(error is CancellationError) else { return }
                 readerLog.error("Page \(index + 1) failed: \(String(describing: error), privacy: .public)")

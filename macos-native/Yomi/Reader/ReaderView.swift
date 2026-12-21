@@ -67,8 +67,13 @@ private struct ReaderView: View {
         dismiss()
     }
 
-    /// Arrows and Space turn pages; ↑ and ↓ too, for the strip. Keys with ⌘, ⌃ or ⌥ go to the menus.
+    /// Arrows and Space turn pages; ↑ and ↓ too, for the strip. Keys with ⌘, ⌃ or ⌥ go to the menus,
+    /// except ⌘=: Zoom In's shortcut is ⌘+, which takes Shift on most layouts.
     private func handle(_ press: KeyPress) -> KeyPress.Result {
+        if press.characters == "=", press.modifiers == .command {
+            model.setZoom(model.zoom.zoomedIn())
+            return .handled
+        }
         guard press.modifiers.isDisjoint(with: [.command, .control, .option]) else { return .ignored }
         switch press.key {
         case .leftArrow: model.turn(side: .left)

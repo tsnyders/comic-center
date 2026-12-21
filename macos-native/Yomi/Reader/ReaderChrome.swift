@@ -104,6 +104,7 @@ private struct ReaderDirectionMenu: View {
 private struct ReaderMoreMenu: View {
     let model: ReaderModel
     let close: () -> Void
+    @AppStorage(YomiSettings.pageScaleKey) private var pageScale = YomiSettings.defaultPageScale
 
     var body: some View {
         Menu {
@@ -112,9 +113,21 @@ private struct ReaderMoreMenu: View {
             Button("Next Chapter") { model.openNeighbour(1) }
                 .disabled(model.nextChapter == nil)
             Divider()
+            Button("Zoom In") { model.setZoom(model.zoom.zoomedIn()) }
+                .disabled(!model.zoom.canZoomIn)
+            Button("Zoom Out") { model.setZoom(model.zoom.zoomedOut()) }
+                .disabled(!model.zoom.canZoomOut)
+            Button("Reset Zoom") { model.setZoom(ReaderZoom()) }
+                .disabled(!model.zoom.isZoomed)
             if model.layout.isPaged {
+                Picker("Page Scale", selection: $pageScale) {
+                    ForEach(PageScale.allCases, id: \.self) { scale in
+                        Text(scale.menuTitle).tag(scale)
+                    }
+                }
                 Toggle("Two-Page Spread", isOn: Binding(get: { model.usesSpreads }, set: { model.usesSpreads = $0 }))
             }
+            Divider()
             Button("Toggle Full Screen") { NSApp.keyWindow?.toggleFullScreen(nil) }
             Divider()
             Button("Close Reader", action: close)

@@ -11,6 +11,10 @@ enum YomiSettings {
     static let autoReadingMode = "auto"
     /// Two pages side by side in paged modes.
     static let spreadsKey = "readerSpreads"
+    /// How paged modes size a page: a `PageScale` raw value. The strip always fits its width.
+    static let pageScaleKey = "readerPageScale"
+    /// Fit Height shows a whole page in a landscape window, as the reader did before the setting.
+    static let defaultPageScale = PageScale.fitHeight
     /// Seconds without mouse movement before the reader's controls hide; 0 keeps them.
     static let chromeHideDelayKey = "readerChromeHideDelay"
     static let defaultChromeHideDelay = 2.5
@@ -36,6 +40,7 @@ enum YomiSettings {
     static func registerDefaults() {
         UserDefaults.standard.register(defaults: [
             readingModeKey: autoReadingMode,
+            pageScaleKey: defaultPageScale.rawValue,
             chromeHideDelayKey: defaultChromeHideDelay,
             autoUpdateKey: true,
             autoUpdateHoursKey: defaultAutoUpdateHours,

@@ -5,9 +5,12 @@ import YomiCore
 /// A decoded page. CGImage is immutable, so sharing it across threads is safe.
 final class PageBitmap: @unchecked Sendable {
     let image: CGImage
+    /// The page's size before decoding downsampled it, for Original Size.
+    let pixels: CGSize
 
-    init(_ image: CGImage) {
+    init(_ image: CGImage, pixels: CGSize) {
         self.image = image
+        self.pixels = pixels
     }
 
     /// Width over height.
@@ -77,6 +80,6 @@ enum PageLoader {
         guard let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary) else {
             throw PageDecodeError()
         }
-        return PageBitmap(image)
+        return PageBitmap(image, pixels: CGSize(width: width, height: height))
     }
 }

@@ -5,6 +5,7 @@ import YomiCore
 struct ReadingSettingsPane: View {
     @AppStorage(YomiSettings.readingModeKey) private var readingMode = YomiSettings.autoReadingMode
     @AppStorage(YomiSettings.spreadsKey) private var usesSpreads = false
+    @AppStorage(YomiSettings.pageScaleKey) private var pageScale = YomiSettings.defaultPageScale
     @AppStorage(YomiSettings.chromeHideDelayKey) private var hideDelay = YomiSettings.defaultChromeHideDelay
 
     var body: some View {
@@ -27,6 +28,18 @@ struct ReadingSettingsPane: View {
                 VStack(alignment: .leading, spacing: 4) {
                     Toggle("Two-page spread", isOn: $usesSpreads)
                     SettingsCaption("Shows facing pages side by side when reading left to right or right to left.")
+                }
+            }
+            LabeledContent("Page scale:") {
+                VStack(alignment: .leading, spacing: 4) {
+                    Picker("Page scale", selection: $pageScale) {
+                        ForEach(PageScale.allCases, id: \.self) { scale in
+                            Text(scale.menuTitle).tag(scale)
+                        }
+                    }
+                    .labelsHidden()
+                    .fixedSize()
+                    SettingsCaption("How big a page is when reading left to right or right to left. The vertical strip always fits its width. Pinch or ⌘+ and ⌘− to zoom.")
                 }
             }
             LabeledContent("Hide controls after:") {

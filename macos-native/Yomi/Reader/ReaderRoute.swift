@@ -15,6 +15,8 @@ struct ReaderActions {
     let hasPrevious: Bool
     let next: () -> Void
     let previous: () -> Void
+    let zoom: ReaderZoom
+    let setZoom: (ReaderZoom) -> Void
 }
 
 extension FocusedValues {
@@ -22,9 +24,10 @@ extension FocusedValues {
     @Entry var readerActions: ReaderActions?
 }
 
-/// The Reader menu: chapter navigation with ⌘→ and ⌘←.
+/// The Reader menu: chapter navigation with ⌘→ and ⌘←, zoom with ⌘+ ⌘− ⌘0, and the page scale.
 struct ReaderCommands: Commands {
     @FocusedValue(\.readerActions) private var actions
+    @AppStorage(YomiSettings.pageScaleKey) private var pageScale = YomiSettings.defaultPageScale
 
     var body: some Commands {
         CommandMenu("Reader") {
@@ -34,6 +37,21 @@ struct ReaderCommands: Commands {
             Button("Previous Chapter") { actions?.previous() }
                 .keyboardShortcut(.leftArrow, modifiers: .command)
                 .disabled(actions?.hasPrevious != true)
+            Divider()
+            Button("Zoom In") { if let actions { actions.setZoom(actions.zoom.zoomedIn()) } }
+                .keyboardShortcut("+", modifiers: .command)
+                .disabled(actions?.zoom.canZoomIn != true)
+            Button("Zoom Out") { if let actions { actions.setZoom(actions.zoom.zoomedOut()) } }
+                .keyboardShortcut("-", modifiers: .command)
+                .disabled(actions?.zoom.canZoomOut != true)
+            Button("Reset Zoom") { actions?.setZoom(ReaderZoom()) }
+                .keyboardShortcut("0", modifiers: .command)
+                .disabled(actions?.zoom.isZoomed != true)
+            Picker("Page Scale", selection: $pageScale) {
+                ForEach(PageScale.allCases, id: \.self) { scale in
+                    Text(scale.menuTitle).tag(scale)
+                }
+            }
         }
     }
 }
