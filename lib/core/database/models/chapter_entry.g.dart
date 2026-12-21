@@ -62,38 +62,48 @@ const ChapterEntrySchema = CollectionSchema(
       name: r'number',
       type: IsarType.double,
     ),
-    r'pageCount': PropertySchema(
+    r'pageChangedAt': PropertySchema(
       id: 9,
+      name: r'pageChangedAt',
+      type: IsarType.long,
+    ),
+    r'pageCount': PropertySchema(
+      id: 10,
       name: r'pageCount',
       type: IsarType.long,
     ),
     r'readAt': PropertySchema(
-      id: 10,
+      id: 11,
       name: r'readAt',
       type: IsarType.dateTime,
     ),
+    r'readChangedAt': PropertySchema(
+      id: 12,
+      name: r'readChangedAt',
+      type: IsarType.long,
+    ),
     r'scanlator': PropertySchema(
-      id: 11,
+      id: 13,
       name: r'scanlator',
       type: IsarType.string,
     ),
     r'sourceChapterId': PropertySchema(
-      id: 12,
+      id: 14,
       name: r'sourceChapterId',
       type: IsarType.string,
     ),
     r'title': PropertySchema(
-      id: 13,
+      id: 15,
       name: r'title',
       type: IsarType.string,
     ),
     r'uploadDate': PropertySchema(
-      id: 14,
+      id: 16,
       name: r'uploadDate',
       type: IsarType.dateTime,
     ),
     r'volume': PropertySchema(
-      id: 15,
+      id: 17,
       name: r'volume',
       type: IsarType.double,
     )
@@ -196,13 +206,15 @@ void _chapterEntrySerialize(
   writer.writeLong(offsets[6], object.lastPageRead);
   writer.writeLong(offsets[7], object.mangaId);
   writer.writeDouble(offsets[8], object.number);
-  writer.writeLong(offsets[9], object.pageCount);
-  writer.writeDateTime(offsets[10], object.readAt);
-  writer.writeString(offsets[11], object.scanlator);
-  writer.writeString(offsets[12], object.sourceChapterId);
-  writer.writeString(offsets[13], object.title);
-  writer.writeDateTime(offsets[14], object.uploadDate);
-  writer.writeDouble(offsets[15], object.volume);
+  writer.writeLong(offsets[9], object.pageChangedAt);
+  writer.writeLong(offsets[10], object.pageCount);
+  writer.writeDateTime(offsets[11], object.readAt);
+  writer.writeLong(offsets[12], object.readChangedAt);
+  writer.writeString(offsets[13], object.scanlator);
+  writer.writeString(offsets[14], object.sourceChapterId);
+  writer.writeString(offsets[15], object.title);
+  writer.writeDateTime(offsets[16], object.uploadDate);
+  writer.writeDouble(offsets[17], object.volume);
 }
 
 ChapterEntry _chapterEntryDeserialize(
@@ -222,13 +234,15 @@ ChapterEntry _chapterEntryDeserialize(
   object.lastPageRead = reader.readLong(offsets[6]);
   object.mangaId = reader.readLong(offsets[7]);
   object.number = reader.readDoubleOrNull(offsets[8]);
-  object.pageCount = reader.readLong(offsets[9]);
-  object.readAt = reader.readDateTimeOrNull(offsets[10]);
-  object.scanlator = reader.readStringOrNull(offsets[11]);
-  object.sourceChapterId = reader.readString(offsets[12]);
-  object.title = reader.readString(offsets[13]);
-  object.uploadDate = reader.readDateTimeOrNull(offsets[14]);
-  object.volume = reader.readDoubleOrNull(offsets[15]);
+  object.pageChangedAt = reader.readLong(offsets[9]);
+  object.pageCount = reader.readLong(offsets[10]);
+  object.readAt = reader.readDateTimeOrNull(offsets[11]);
+  object.readChangedAt = reader.readLong(offsets[12]);
+  object.scanlator = reader.readStringOrNull(offsets[13]);
+  object.sourceChapterId = reader.readString(offsets[14]);
+  object.title = reader.readString(offsets[15]);
+  object.uploadDate = reader.readDateTimeOrNull(offsets[16]);
+  object.volume = reader.readDoubleOrNull(offsets[17]);
   return object;
 }
 
@@ -260,16 +274,20 @@ P _chapterEntryDeserializeProp<P>(
     case 9:
       return (reader.readLong(offset)) as P;
     case 10:
-      return (reader.readDateTimeOrNull(offset)) as P;
+      return (reader.readLong(offset)) as P;
     case 11:
-      return (reader.readStringOrNull(offset)) as P;
-    case 12:
-      return (reader.readString(offset)) as P;
-    case 13:
-      return (reader.readString(offset)) as P;
-    case 14:
       return (reader.readDateTimeOrNull(offset)) as P;
+    case 12:
+      return (reader.readLong(offset)) as P;
+    case 13:
+      return (reader.readStringOrNull(offset)) as P;
+    case 14:
+      return (reader.readString(offset)) as P;
     case 15:
+      return (reader.readString(offset)) as P;
+    case 16:
+      return (reader.readDateTimeOrNull(offset)) as P;
+    case 17:
       return (reader.readDoubleOrNull(offset)) as P;
     default:
       throw IsarError('Unknown property with id $propertyId');
@@ -1299,6 +1317,62 @@ extension ChapterEntryQueryFilter
   }
 
   QueryBuilder<ChapterEntry, ChapterEntry, QAfterFilterCondition>
+      pageChangedAtEqualTo(int value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'pageChangedAt',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<ChapterEntry, ChapterEntry, QAfterFilterCondition>
+      pageChangedAtGreaterThan(
+    int value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'pageChangedAt',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<ChapterEntry, ChapterEntry, QAfterFilterCondition>
+      pageChangedAtLessThan(
+    int value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'pageChangedAt',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<ChapterEntry, ChapterEntry, QAfterFilterCondition>
+      pageChangedAtBetween(
+    int lower,
+    int upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'pageChangedAt',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+      ));
+    });
+  }
+
+  QueryBuilder<ChapterEntry, ChapterEntry, QAfterFilterCondition>
       pageCountEqualTo(int value) {
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.equalTo(
@@ -1419,6 +1493,62 @@ extension ChapterEntryQueryFilter
     return QueryBuilder.apply(this, (query) {
       return query.addFilterCondition(FilterCondition.between(
         property: r'readAt',
+        lower: lower,
+        includeLower: includeLower,
+        upper: upper,
+        includeUpper: includeUpper,
+      ));
+    });
+  }
+
+  QueryBuilder<ChapterEntry, ChapterEntry, QAfterFilterCondition>
+      readChangedAtEqualTo(int value) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.equalTo(
+        property: r'readChangedAt',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<ChapterEntry, ChapterEntry, QAfterFilterCondition>
+      readChangedAtGreaterThan(
+    int value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.greaterThan(
+        include: include,
+        property: r'readChangedAt',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<ChapterEntry, ChapterEntry, QAfterFilterCondition>
+      readChangedAtLessThan(
+    int value, {
+    bool include = false,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.lessThan(
+        include: include,
+        property: r'readChangedAt',
+        value: value,
+      ));
+    });
+  }
+
+  QueryBuilder<ChapterEntry, ChapterEntry, QAfterFilterCondition>
+      readChangedAtBetween(
+    int lower,
+    int upper, {
+    bool includeLower = true,
+    bool includeUpper = true,
+  }) {
+    return QueryBuilder.apply(this, (query) {
+      return query.addFilterCondition(FilterCondition.between(
+        property: r'readChangedAt',
         lower: lower,
         includeLower: includeLower,
         upper: upper,
@@ -2129,6 +2259,19 @@ extension ChapterEntryQuerySortBy
     });
   }
 
+  QueryBuilder<ChapterEntry, ChapterEntry, QAfterSortBy> sortByPageChangedAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'pageChangedAt', Sort.asc);
+    });
+  }
+
+  QueryBuilder<ChapterEntry, ChapterEntry, QAfterSortBy>
+      sortByPageChangedAtDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'pageChangedAt', Sort.desc);
+    });
+  }
+
   QueryBuilder<ChapterEntry, ChapterEntry, QAfterSortBy> sortByPageCount() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'pageCount', Sort.asc);
@@ -2150,6 +2293,19 @@ extension ChapterEntryQuerySortBy
   QueryBuilder<ChapterEntry, ChapterEntry, QAfterSortBy> sortByReadAtDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'readAt', Sort.desc);
+    });
+  }
+
+  QueryBuilder<ChapterEntry, ChapterEntry, QAfterSortBy> sortByReadChangedAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'readChangedAt', Sort.asc);
+    });
+  }
+
+  QueryBuilder<ChapterEntry, ChapterEntry, QAfterSortBy>
+      sortByReadChangedAtDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'readChangedAt', Sort.desc);
     });
   }
 
@@ -2344,6 +2500,19 @@ extension ChapterEntryQuerySortThenBy
     });
   }
 
+  QueryBuilder<ChapterEntry, ChapterEntry, QAfterSortBy> thenByPageChangedAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'pageChangedAt', Sort.asc);
+    });
+  }
+
+  QueryBuilder<ChapterEntry, ChapterEntry, QAfterSortBy>
+      thenByPageChangedAtDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'pageChangedAt', Sort.desc);
+    });
+  }
+
   QueryBuilder<ChapterEntry, ChapterEntry, QAfterSortBy> thenByPageCount() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'pageCount', Sort.asc);
@@ -2365,6 +2534,19 @@ extension ChapterEntryQuerySortThenBy
   QueryBuilder<ChapterEntry, ChapterEntry, QAfterSortBy> thenByReadAtDesc() {
     return QueryBuilder.apply(this, (query) {
       return query.addSortBy(r'readAt', Sort.desc);
+    });
+  }
+
+  QueryBuilder<ChapterEntry, ChapterEntry, QAfterSortBy> thenByReadChangedAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'readChangedAt', Sort.asc);
+    });
+  }
+
+  QueryBuilder<ChapterEntry, ChapterEntry, QAfterSortBy>
+      thenByReadChangedAtDesc() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addSortBy(r'readChangedAt', Sort.desc);
     });
   }
 
@@ -2490,6 +2672,13 @@ extension ChapterEntryQueryWhereDistinct
     });
   }
 
+  QueryBuilder<ChapterEntry, ChapterEntry, QDistinct>
+      distinctByPageChangedAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'pageChangedAt');
+    });
+  }
+
   QueryBuilder<ChapterEntry, ChapterEntry, QDistinct> distinctByPageCount() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'pageCount');
@@ -2499,6 +2688,13 @@ extension ChapterEntryQueryWhereDistinct
   QueryBuilder<ChapterEntry, ChapterEntry, QDistinct> distinctByReadAt() {
     return QueryBuilder.apply(this, (query) {
       return query.addDistinctBy(r'readAt');
+    });
+  }
+
+  QueryBuilder<ChapterEntry, ChapterEntry, QDistinct>
+      distinctByReadChangedAt() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addDistinctBy(r'readChangedAt');
     });
   }
 
@@ -2601,6 +2797,12 @@ extension ChapterEntryQueryProperty
     });
   }
 
+  QueryBuilder<ChapterEntry, int, QQueryOperations> pageChangedAtProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'pageChangedAt');
+    });
+  }
+
   QueryBuilder<ChapterEntry, int, QQueryOperations> pageCountProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'pageCount');
@@ -2610,6 +2812,12 @@ extension ChapterEntryQueryProperty
   QueryBuilder<ChapterEntry, DateTime?, QQueryOperations> readAtProperty() {
     return QueryBuilder.apply(this, (query) {
       return query.addPropertyName(r'readAt');
+    });
+  }
+
+  QueryBuilder<ChapterEntry, int, QQueryOperations> readChangedAtProperty() {
+    return QueryBuilder.apply(this, (query) {
+      return query.addPropertyName(r'readChangedAt');
     });
   }
 

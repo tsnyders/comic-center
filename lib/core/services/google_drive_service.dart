@@ -55,14 +55,26 @@ class GoogleDriveService {
   }
 
   static Future<drive.DriveApi?> _api() async {
-    final acc = _account ?? await _signIn.signInSilently();
-    if (acc == null) return null;
-    final headers = await acc.authHeaders;
-    return drive.DriveApi(_AuthClient(headers));
+    final client = await authClient();
+    return client == null ? null : drive.DriveApi(client);
   }
 
-  static Future<String> _folderId(drive.DriveApi api) async {
-    const name = 'Yomi Backups';
+  /// An HTTP client that sends the signed-in account's Drive auth headers, or
+  /// null when nobody is signed in. Used by reading sync for raw uploads.
+  static Future<http.Client?> authClient() async {
+    if (!isConfigured) return null;
+    final acc = _account ?? await _signIn.signInSilently();
+    if (acc == null) return null;
+    _account = acc;
+    return _AuthClient(await acc.authHeaders);
+  }
+
+  static Future<String> _folderId(drive.DriveApi api) =>
+      findOrCreateFolder(api, 'Yomi Backups');
+
+  /// The first My Drive folder called [name], created when there is none.
+  static Future<String> findOrCreateFolder(
+      drive.DriveApi api, String name) async {
     const mime = 'application/vnd.google-apps.folder';
     final list = await api.files.list(
       q: "name='$name' and mimeType='$mime' and trashed=false",
