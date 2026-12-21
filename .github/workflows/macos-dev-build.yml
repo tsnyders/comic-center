@@ -1,0 +1,83 @@
+name: Build Yomi (macOS Dev)
+
+on:
+  push:
+    branches: [feat/macos-swiftui]
+  workflow_dispatch:
+
+concurrency:
+  group: macos-dev-build-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  build-macos-dev:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Select newest Xcode 26.x
+        run: |
+          set -euo pipefail
+          XCODE_APP=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -n 1 || true)
+          if [ -z "$XCODE_APP" ]; then
+            echo "::error::No Xcode 26.x installation found under /Applications/Xcode_26*.app"
+            ls -la /Applications/
+            exit 1
+          fi
+          echo "Selecting $XCODE_APP"
+          sudo xcode-select -s "$XCODE_APP"
+          xcodebuild -version
+          swift --version
+
+      - name: Install xcodegen and rclone
+        run: brew install xcodegen rclone
+
+      - name: Generate Xcode project
+        working-directory: macos-native
+        run: xcodegen generate
+
+      - name: Build macOS app (Release, ad-hoc)
+        working-directory: macos-native
+        run: |
+          xcodebuild \
+            -project Yomi.xcodeproj \
+            -scheme Yomi \
+            -configuration Release \
+            -derivedDataPath build \
+            CODE_SIGN_IDENTITY=- \
+            build
+
+      - name: Run YomiCore tests
+        run: swift test --package-path macos-native/YomiCore
+
+      - name: Package Yomi.app
+        id: pkg
+        run: |
+          set -euo pipefail
+          APP="macos-native/build/Build/Products/Release/Yomi.app"
+          if [ ! -d "$APP" ]; then
+            echo "::error::Yomi.app not found at $APP"
+            exit 1
+          fi
+          SHORT_SHA=$(git rev-parse --short HEAD)
+          BRANCH="${GITHUB_REF_NAME}"
+          ZIP_NAME="Yomi-${SHORT_SHA}.zip"
+          ditto -c -k --keepParent "$APP" "$ZIP_NAME"
+          echo "branch=$BRANCH" >> "$GITHUB_OUTPUT"
+          echo "zip=$ZIP_NAME" >> "$GITHUB_OUTPUT"
+          echo "Zip size: $(du -h "$ZIP_NAME")"
+
+      - name: Upload macOS dev build to Google Drive
+        env:
+          RCLONE_CONF: ${{ secrets.RCLONE_CONF }}
+          BRANCH: ${{ steps.pkg.outputs.branch }}
+          ZIP_NAME: ${{ steps.pkg.outputs.zip }}
+        run: |
+          set -euo pipefail
+          conf="$RUNNER_TEMP/rclone.conf"
+          trap 'rm -f "$conf"' EXIT
+          printf '%s\n' "$RCLONE_CONF" > "$conf"
+          rclone --config "$conf" copyto "$ZIP_NAME" "gdrive:Yomi/dev-mac/$BRANCH/$ZIP_NAME"

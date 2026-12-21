@@ -1,0 +1,118 @@
+{"v":2,"enc":"none"}
+{
+  "version": 1,
+  "app": "Yomi",
+  "createdAt": "2026-12-17T11:32:26.638391",
+  "categories": [
+    "Reading",
+    "Favorites",
+    "Empty"
+  ],
+  "manga": [
+    {
+      "sourceKey": "mangadex_en_v5::a1b2",
+      "sourceId": "mangadex_en_v5",
+      "sourceMangaId": "a1b2",
+      "sourceUrl": "https://mangadex.org/title/a1b2",
+      "title": "Frieren",
+      "coverUrl": "https://uploads.mangadex.org/covers/a1b2/c.jpg",
+      "author": "Kanehito Yamada",
+      "artist": "Tsukasa Abe",
+      "description": "After the hero party wins.",
+      "genres": [
+        "Adventure",
+        "Fantasy"
+      ],
+      "status": "ongoing",
+      "categories": [
+        "Reading",
+        "Favorites"
+      ],
+      "lastReadChapterId": "ch-2",
+      "lastReadChapterNumber": 2.0,
+      "lastReadPage": 5,
+      "lastReadAt": "2025-06-02T21:15:30.000",
+      "addedToLibrary": "2025-03-01T09:30:00.000",
+      "chapters": [
+        {
+          "sourceChapterId": "ch-1",
+          "title": "Chapter 1",
+          "number": 1.0,
+          "volume": 1.0,
+          "scanlator": "Group",
+          "language": "en",
+          "uploadDate": "2024-01-05T00:00:00.000",
+          "pageCount": 18,
+          "isRead": true,
+          "lastPageRead": 17,
+          "readAt": "2025-06-01T20:00:00.000"
+        },
+        {
+          "sourceChapterId": "ch-2",
+          "title": "Chapter 2",
+          "number": 2.0,
+          "volume": null,
+          "scanlator": null,
+          "language": null,
+          "uploadDate": null,
+          "pageCount": 20,
+          "isRead": false,
+          "lastPageRead": 5,
+          "readAt": "2025-06-02T21:15:30.000"
+        },
+        {
+          "sourceChapterId": "ch-2.5",
+          "title": "Chapter 2.5",
+          "number": 2.5,
+          "volume": null,
+          "scanlator": null,
+          "language": null,
+          "uploadDate": null,
+          "pageCount": 0,
+          "isRead": false,
+          "lastPageRead": 0,
+          "readAt": null
+        }
+      ]
+    },
+    {
+      "sourceKey": "asurascans_en::the-first-order",
+      "sourceId": "asurascans_en",
+      "sourceMangaId": "the-first-order",
+      "sourceUrl": "https://asurascans.com/comics/the-first-order-a2cee785",
+      "title": "The First Order",
+      "coverUrl": null,
+      "author": null,
+      "artist": null,
+      "description": null,
+      "genres": [],
+      "status": "completed",
+      "categories": [
+        "Reading"
+      ],
+      "lastReadChapterId": null,
+      "lastReadChapterNumber": null,
+      "lastReadPage": 0,
+      "lastReadAt": null,
+      "addedToLibrary": "2025-04-10T00:00:00.000",
+      "chapters": [
+        {
+          "sourceChapterId": "the-first-order::uuid-10-5::10.5",
+          "title": "Chapter 10.5",
+          "number": 10.5,
+          "volume": null,
+          "scanlator": null,
+          "language": null,
+          "uploadDate": "2021-06-01T00:00:00.000",
+          "pageCount": 0,
+          "isRead": false,
+          "lastPageRead": 0,
+          "readAt": null
+        }
+      ]
+    }
+  ],
+  "settings": {
+    "reader.mode": "webtoon"
+  }
+}

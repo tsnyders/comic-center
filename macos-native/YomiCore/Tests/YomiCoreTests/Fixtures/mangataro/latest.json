@@ -1,0 +1,94 @@
+{
+ "success": true,
+ "data": [
+  {
+   "manga_id": "476335",
+   "title": "Ishigami Senki",
+   "permalink": "https://mangataro.org/read/ishigami-senki/ch41-717553",
+   "manga_permalink": "https://mangataro.org/manga/ishigami-senki",
+   "cover": "https://mangataro.org/content/media/283401l.webp",
+   "chapter": "Ch. 41",
+   "time": "2 hours ago",
+   "manga_type": "Manga",
+   "manga_status": "Ongoing",
+   "last_3_chapters": [
+    {
+     "title": "Ishigami Senki Chapter 41",
+     "chapter": "41",
+     "link": "https://mangataro.org/read/ishigami-senki/ch41-717553",
+     "time": "2 hours ago",
+     "is_new": true
+    }
+   ]
+  },
+  {
+   "manga_id": "593755",
+   "title": "Kamudo",
+   "permalink": "https://mangataro.org/read/kamudo/ch20-2-717552",
+   "manga_permalink": "https://mangataro.org/manga/kamudo",
+   "cover": "https://mangataro.org/content/media/manga-593755-cover-1764872273.jpg",
+   "chapter": "Ch. 20.2",
+   "time": "2 hours ago",
+   "manga_type": "Manga",
+   "manga_status": "Ongoing",
+   "last_3_chapters": [
+    {
+     "title": "Kamudo Chapter 20.2",
+     "chapter": "20.2",
+     "link": "https://mangataro.org/read/kamudo/ch20-2-717552",
+     "time": "2 hours ago",
+     "is_new": true
+    },
+    {
+     "title": "Kamudo Chapter 20.1",
+     "chapter": "20.1",
+     "link": "https://mangataro.org/read/kamudo/ch20-1-714446",
+     "time": "2 weeks ago",
+     "is_new": false
+    },
+    {
+     "title": "Kamudo Chapter 19.2",
+     "chapter": "19.2",
+     "link": "https://mangataro.org/read/kamudo/ch19-2-710872",
+     "time": "4 weeks ago",
+     "is_new": false
+    }
+   ]
+  },
+  {
+   "manga_id": "23781",
+   "title": "A Fortune-Telling Princess",
+   "permalink": "https://mangataro.org/read/a-fortune-telling-princess/ch183-717551",
+   "manga_permalink": "https://mangataro.org/manga/a-fortune-telling-princess",
+   "cover": "https://mangataro.org/content/media/289460l.webp",
+   "chapter": "Ch. 183",
+   "time": "2 hours ago",
+   "manga_type": "Manhwa",
+   "manga_status": "Ongoing",
+   "last_3_chapters": [
+    {
+     "title": "A Fortune-Telling Princess Chapter 183",
+     "chapter": "183",
+     "link": "https://mangataro.org/read/a-fortune-telling-princess/ch183-717551",
+     "time": "2 hours ago",
+     "is_new": true
+    },
+    {
+     "title": "A Fortune-Telling Princess Chapter 182",
+     "chapter": "182",
+     "link": "https://mangataro.org/read/a-fortune-telling-princess/ch182-717550",
+     "time": "2 hours ago",
+     "is_new": true
+    },
+    {
+     "title": "A Fortune-Telling Princess Chapter 181",
+     "chapter": "181",
+     "link": "https://mangataro.org/read/a-fortune-telling-princess/ch181-717437",
+     "time": "2 days ago",
+     "is_new": false
+    }
+   ]
+  }
+ ],
+ "has_more": true
+}
