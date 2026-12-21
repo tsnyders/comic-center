@@ -7,6 +7,7 @@ import '../extensions/models/filter.dart';
 import '../extensions/models/manga_detail.dart';
 import '../extensions/models/manga_summary.dart';
 import '../extensions/source_interface.dart';
+import '../services/sync_service.dart';
 import 'database_provider.dart';
 import 'provider_cache.dart';
 import 'source_registry_provider.dart';
@@ -317,6 +318,7 @@ final chapterSyncProvider = FutureProvider.autoDispose
       await isar.mangaEntrys.put(m);
     }
   });
+  SyncService.chaptersListed();
 
   return isar.chapterEntrys
       .filter()
@@ -406,4 +408,5 @@ Future<void> refreshMangaChapters({
       await isar.mangaEntrys.put(manga);
     }
   });
+  SyncService.chaptersListed();
 }

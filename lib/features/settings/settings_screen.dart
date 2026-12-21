@@ -18,6 +18,7 @@ import '../../core/services/backup_file_picker.dart';
 import '../../core/services/backup_scheduler.dart';
 import '../../core/services/duplicate_scan.dart';
 import '../../core/services/google_drive_service.dart';
+import '../../core/services/sync_service.dart';
 import '../../core/services/update_service.dart';
 import '../../core/services/whats_new_service.dart';
 import '../../core/theme/yomi_theme.dart';
@@ -383,6 +384,19 @@ class SettingsScreen extends ConsumerWidget {
               _Row(
                 label: 'Restore from Drive',
                 onTap: () => push(const DriveRestoreScreen()),
+              ),
+              ValueListenableBuilder<SyncStatus>(
+                valueListenable: SyncService.status,
+                builder: (context, sync, _) => _Row(
+                  label: 'Reading sync',
+                  value: sync.running
+                      ? 'Syncing…'
+                      : sync.error ??
+                          (sync.lastSyncedAt == null
+                              ? 'Not synced yet'
+                              : 'Last synced ${_syncTime(sync.lastSyncedAt!)}'),
+                  onTap: () => SyncService.current?.requestSync(),
+                ),
               ),
             ],
           ]),
@@ -1070,4 +1084,15 @@ class _UpdateDialogState extends State<_UpdateDialog> {
             ],
     );
   }
+}
+
+/// "14:05" today, "3 Dec 14:05" otherwise.
+String _syncTime(DateTime t) {
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug',
+    'Sep', 'Oct', 'Nov', 'Dec'];
+  final now = DateTime.now();
+  final hm = '${t.hour.toString().padLeft(2, '0')}:'
+      '${t.minute.toString().padLeft(2, '0')}';
+  final today = t.year == now.year && t.month == now.month && t.day == now.day;
+  return today ? hm : '${t.day} ${months[t.month - 1]} $hm';
 }
