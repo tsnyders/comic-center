@@ -43,6 +43,7 @@ struct BrowseSourceLook {
         case "weebcentral_en": Self(colors: [Color(rgb: 0xA3E635), Color(rgb: 0x3F6212)], caption: "Manga · 18+")
         case "flamecomics_en": Self(colors: [Color(rgb: 0xFBBF24), Color(rgb: 0xC2410C)], caption: "Manhwa · Scans")
         case "webtoons_en": Self(colors: [Color(rgb: 0x4ADE80), Color(rgb: 0x166534)], caption: "Webtoon · Official")
+        case "mangatown_en": Self(colors: [Color(rgb: 0x60A5FA), Color(rgb: 0x1E3A8A)], caption: "Manga · Classic")
         default: Self(colors: [Color(rgb: 0xF472B6), Color(rgb: 0x9D174D)], caption: "Source")
         }
     }
