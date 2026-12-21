@@ -57,6 +57,16 @@ abstract final class ExtensionFactory {
     'eu.kanade.tachiyomi.extension.en.allmanga': 'all_manga_en',
   };
 
+  /// Sources whose sites are down: kept in code so they can return, but not
+  /// offered in the catalogue or loaded into Browse. Library titles stay.
+  /// ComicK's api.comick.fun no longer resolves, Reaper Scans returns
+  /// Cloudflare 522 and readcomiconline.li no longer resolves.
+  static const hiddenSourceIds = {
+    'comick_en',
+    'reaperscans_en',
+    'readcomiconline_en',
+  };
+
   /// Native sources that should always be installable from the catalogue, even
   /// when the upstream keiyoushi index doesn't list them. Western-comic
   /// aggregators in particular are frequently absent from / removed from the

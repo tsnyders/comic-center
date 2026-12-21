@@ -62,6 +62,7 @@ final extensionIndexProvider =
   final entries = list
       .map((e) => ExtensionEntry.fromJson(e as Map<String, dynamic>))
       .where((e) => e.lang == 'en' || e.lang == 'all')
+      .where((e) => !ExtensionFactory.hiddenSourceIds.contains(e.yomiSourceId))
       .toList();
 
   // Ensure every built-in native source is installable, even if the upstream
@@ -71,7 +72,10 @@ final extensionIndexProvider =
       if (e.yomiSourceId != null) e.yomiSourceId,
   };
   for (final b in ExtensionFactory.builtInExtensions) {
-    if (presentSourceIds.contains(b.sourceId)) continue;
+    if (presentSourceIds.contains(b.sourceId) ||
+        ExtensionFactory.hiddenSourceIds.contains(b.sourceId)) {
+      continue;
+    }
     entries.add(ExtensionEntry(
       name: b.name,
       pkg: b.pkg,
