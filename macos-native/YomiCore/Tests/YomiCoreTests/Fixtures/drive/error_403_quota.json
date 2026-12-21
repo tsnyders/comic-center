@@ -1,0 +1,7 @@
+{
+  "error": {
+    "code": 403,
+    "message": "The user's Drive storage quota has been exceeded.",
+    "errors": [{"message": "The user's Drive storage quota has been exceeded.", "domain": "usageLimits", "reason": "storageQuotaExceeded"}]
+  }
+}

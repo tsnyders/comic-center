@@ -1,0 +1,535 @@
+
+
+<html lang="en" xml:lang="en" xmlns="http://www.w3.org/1999/xhtml">
+<head>
+<meta name="referrer" content="origin">
+<meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=5.0">
+<meta name="description" content="Pick Me Up chapters for free, don't miss out the latest updates.">
+<meta name="mobile-web-app-capable" content="yes">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pick Me Up">
+<meta property="og:title" content="Pick Me Up">
+<meta property="og:description" content="Pick Me Up chapters for free, don't miss out the latest updates">
+<meta property="og:image" content="https://readermc.org/images/thumbnails/Pick Me Up.jpg">
+<meta name="image" content="https://readermc.org/images/thumbnails/Pick Me Up.jpg">
+<meta itemprop="image" content="https://readermc.org/images/thumbnails/Pick Me Up.jpg">
+<meta property="og:locale" content="en_US">
+<meta name="twitter:site" content="Pick Me Up">
+<meta name="twitter:creator" content="Pick Me Up">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Pick Me Up">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:description" content="Pick Me Up chapters for free, don't miss out the latest updates">
+<meta name="twitter:image">
+<title>Pick Me Up</title>
+<link rel="apple-touch-icon" href="img/logo.png">
+<link rel="icon" type="image/png" href="/img/logo.png">
+<link rel="preload stylesheet" as="style" href="/css/mainstyle.css">
+
+
+<!-- Google tag (gtag.js) -->
+
+
+
+
+
+   
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</head>
+<body>
+
+   
+  
+
+<nav class="navigation flex flex-col">
+   <div class="flex justify-center">
+      <div class="innav flex border-box justify-space-between">
+         <div class="flex">
+            <button  class="mr-2 rounded relative md-btn flex center-align overflow-hidden mr-2" aria-label="Open sidebar" style="filter: invert(0); min-height: 2.5rem; min-width: 2.5rem;" onclick="pushMenuRight()">
+               <span class="flex relative center-align justify-center font-medium select-none full-width pointer-events-none" style="justify-content: center;">
+                  
+               </span>
+            </button>   
+            <a href="/index.php">
+               <img src="/img/demon-logo-sm.png" style="width: 40px; height: 40px;">
+               <img src="/img/demon-title-sm.png" id="demon-title-lg" style="width: 160px; height: 36px;">
+            </a>
+         </div>
+
+
+
+
+         <div class="flex">
+
+            <div  class="right-nav-cont flex center-align justify-center mr-2 relative">
+               <input  id="header-search-input" onkeyup="showResult(this.value)"  autocomplete="off" placeholder="Search">
+               <div id="resultbox" class="flex flex-col">
+
+
+
+               </div>
+               <button  class="rounded relative md-btn flex center-align overflow-hidden" aria-label="Open sidebar" style=" min-height: 2.5rem; min-width: 2.5rem;" onclick="openElement('forced-Search')">
+                  <span class="flex relative center-align justify-center font-medium select-none full-width pointer-events-none" style="justify-content: center;">
+                     
+                  </span>
+               </button>
+            </div>
+            
+            <div class="cursor-pointer rounded flex center-align justify-center" style="position: relative;">
+                              <a href="/signin.php?return_to=%2Fmanga%2FPick-Me-Up" style="text-decoration: none;">
+               
+            </a>
+            </div>
+         </div>
+      </div>
+   </div>
+</nav>
+<div class="forced flex flex-col not-displayed" id="forced-Search" style="z-index:5;">
+   <div class="search-pop flex flex-row main-bg justify-center">
+      <div class="flex right-nav-cont mr-2 search-bar-cont">
+         <input   id="search-bar" onkeyup="showForcedResult(this.value)"  autocomplete="off" placeholder="Search">   
+         <button  class="rounded relative md-btn flex center-align overflow-hidden" aria-label="Open sidebar" style=" min-height: 2.5rem; min-width: 2.5rem;top:-3px;">
+            <span class="flex relative center-align justify-center font-medium select-none full-width pointer-events-none" style="justify-content: center;">
+               
+            </span>
+         </button>
+      </div>
+      <div  class="rounded relative md-btn flex center-align overflow-hidden" style="top:-3px;" onclick="closeElement('forced-Search')">
+         
+      </div>
+   </div>
+   <div id="result-box-bg" class="flex flex-col main-bg">
+
+<p style="padding-left:10px;">Enter Your Search Query...</p>
+
+   </div>
+</div>
+<div class="flex flex-col" id="menu" style="z-index:8;">
+   <div class="flex flox-row justify-space-between">
+      <img src="/img/demon-logo-sm.png" style="width: 40px; height: 40px;">
+      <img src="/img/demon-title-sm.png" style="width: 160px; height: 36px;">
+      <div  class="rounded relative md-btn flex center-align overflow-hidden cursor-pointer" onclick="pushMenuLeft('menu')">
+         
+      </div>
+   </div>
+   <a href="/index.php" class="flex  " style="margin-top:20px;">
+      <li class="flex">
+         
+          <span class="ml">HOME</span> 
+      </li>
+   </a>
+   <a href="/lastupdates.php" class="flex  " style="margin-top:5px;">
+      <li class="flex">
+         
+          <span class="ml">LATEST UPDATES</span> 
+      </li>
+   </a>
+
+   <a href="/game_dash.php" class="flex  " style="margin-top:5px;">
+      <li class="flex">
+        
+          <span class="ml">Game</span> 
+      </li>
+   </a>
+   <a href="/newmangalist.php" class="flex  " style="margin-top:5px;">
+      <li class="flex">
+         
+          <span class="ml">NEW TITLES</span> 
+      </li>
+   </a>
+   <a href="/translationlist.php" class="flex  " style="margin-top:5px;">
+      <li class="flex">
+         
+          <span class="ml">OUR TRANSLATIONS</span> 
+      </li>
+   </a>
+   <a href="/advanced.php" class="flex  " style="margin-top:5px;">
+      <li class="flex">
+         
+         <span class="ml">ADVANCED SEARCH</span> 
+      </li>
+   </a>
+   <a href="/bookmarks.php" class="flex  " style="margin-top:5px;">
+      <li class="flex">
+         
+         <span class="ml">BOOKMARKS</span> 
+      </li>
+   </a>
+   <a href="/mycomments.php" class="flex  " style="margin-top:5px;">
+      <li class="flex">
+         
+         <span class="ml">COMMENTS</span> 
+      </li>
+   </a>
+<!--  <a href="history.php" class="flex  " style="margin-top:5px;">
+      <li class="flex">
+         
+         <span class="ml">READING HISTORY</span> 
+      </li>
+   </a> -->
+         <a href="/signin.php?return_to=%2Fmanga%2FPick-Me-Up" class="flex" style="margin-top:5px;background-color:#0D0E0F;">
+      <li class="flex">
+         
+         <span class="ml">Sign in</span> 
+      </li>
+   </a>
+   <a href="/signup.php" class="flex" style="margin-top:5px;">
+      <li class="flex">
+         
+         <span class="ml">Register</span> 
+      </li>
+   </a>
+      <a href="https://discord.gg/pK3bUxdEhR" class="flex" style="margin-top:5px;">
+      <li class="flex">
+         
+         <span class="ml">DISCORD</span> 
+      </li>
+   </a>
+<a href="/terms-and-conditions.php" class="flex" style="margin-top:5px;">
+      <li class="flex">
+      
+      <span class="ml">Terms</span> 
+      </li>
+   </a>
+
+<a href="/premium.php" class="flex" style="margin-top:5px;">
+      <li class="flex">
+         
+         <span class="ml">Remove Ads</span> 
+      </li>
+   </a>
+
+
+</div>
+
+<h4 style="background-color:#2da01e;color:white;padding:2px;text-align:center;">If your no-ads sub doesn't get activated in 24 hours, contact us here demonicscans@proton.me or contact slayer in our discord server</h4>
+<div class="main-width center-m" id="manga-info-container" style="margin-top:20px;">
+       
+
+
+
+
+    
+
+
+
+
+<div class="inline-block border-box left-float" id="manga-page">
+            <div class="center-align full-width">
+            <img class="border-box" onerror="errorimg(this)" src="https://readermc.org/images/thumbnails/Pick Me Up.jpg" alt="Pick Me Up">
+            </div>
+            <a id="read-first" href="/chaptered.php?manga=11699&chapter=1"><li>Read First Chap</li></a>
+            <a href="#" onclick="bookMark(11699)" id="bookmark">
+                <li>
+                     Bookmark
+                </li>
+            </a>
+            <div id="R-V-B" class="border-box center-align">
+              
+                <li class="RVB light-bg" style="margin-right:3px;">
+                    
+                    9.73                </li>
+                <li class="RVB light-bg" style="margin-right:3px;">
+                    
+                    31.31m                </li>
+                <li class="RVB light-bg">
+                    15.33k                </li>
+                  <li class="Rate light-bg border-box" style="display:none;margin-top:15px;" id="rate-active">
+                    
+                    
+                    
+
+                    
+
+                    
+
+                    
+
+                </li>
+                <li class="Rate light-bg border-box" onclick="showRate()" id="rate-container">
+                    
+                    Rate
+                </li>   
+
+            </div>
+  
+
+
+         </div>
+
+
+            <div class="inline-block left-float" id="manga-info-rightColumn"> 
+                <div class="light-bg padd-1 border-radius-1">
+                <h1 class="border-box big-fat-titles">Pick Me Up</h1>
+                <div class="genres-list">
+                                        <li>
+
+                        Isekai
+                    </li>
+
+                                            <li>
+
+                        Isekai
+                    </li>
+
+                                            <li>
+
+                        Sci-fi
+                    </li>
+
+                                            <li>
+
+                        Shounen
+                    </li>
+
+                                            <li>
+
+                        Fantasy
+                    </li>
+
+                                            <li>
+
+                        Adventure
+                    </li>
+
+                                            <li>
+
+                        Action
+                    </li>
+
+                        
+
+                </div><br>
+                <div class="white-font">In the mobile gacha game infamous for its atrocious difficulty, ,
+the Master ranked 5th in the world, 'Loki', loses consciousness while raiding the Dungeon.
+'What? I'm a game character now?'
+After waking up, 'Loki' realizes he has turned into a Level 1, 1-Star Hero--'Han Yslat'.
+To return to Earth, he must lead the newbie Master and heroes and clear the 100th floor of the Dungeon!
+'You messed with the wrong guy.'
+This is the story of hard carrying by Master Loki who never accepts even a single defeat.
+
+                </div>
+                <div id="manga-info-stats">
+                <div class="flex flex-row">
+                    <li style="width:150px;color:#b2b2b2;">Author</li>
+                    <li>updating</li>
+                </div>
+                <div class="flex flex-row">
+                    <li style="width:150px;color:#b2b2b2;">Rating</li>
+                    <li>100%</li>
+                </div>
+                <div class="flex flex-row">
+                    <li style="width:150px;color:#b2b2b2;">Status</li>
+                    <li>Ongoing</li>
+                </div>
+                <div class="flex flex-row">
+                    <li style="width:150px;color:#b2b2b2;">Last Update</li>
+                    <li>2026-12-16</li>
+                </div>
+                <div class="flex flex-row">
+                    <li style="width:150px;color:#b2b2b2;">Alternatives</li>
+                    <li>&nbsp;
+ Pick Me Up, Infinite Gacha;Pick Me Up!;Pick Me Up! Infinite Gacha;
+
+
+                    </li>
+                </div>
+                </div>
+                </div>    
+
+
+            <div class="light-bg padd-1 border-radius-1" id="chapters-container" style="margin-top:5px;">
+                <h2>232 Chapters Available</h2>
+                <div id="chapters-list">
+                                                                    <li>
+                                                    <a  href="/chaptered.php?manga=11699&chapter=232" class="chplinks" title="Pick Me Up 232">
+                                                         Chapter 232  
+                                                        <span  style="float:right;text-align: right;">2026-12-16</span>
+                                                        </a>
+                                                </li>
+                                                                    <li>
+                                                    <a  href="/chaptered.php?manga=11699&chapter=231" class="chplinks" title="Pick Me Up 231">
+                                                         Chapter 231  
+                                                        <span  style="float:right;text-align: right;">2026-12-09</span>
+                                                        </a>
+                                                </li>
+                                                                    <li>
+                                                    <a  href="/chaptered.php?manga=11699&chapter=230" class="chplinks" title="Pick Me Up 230">
+                                                         Chapter 230  
+                                                        <span  style="float:right;text-align: right;">2026-12-02</span>
+                                                        </a>
+                                                </li>
+                                                                    <li>
+                                                    <a  href="/chaptered.php?manga=11699&chapter=2" class="chplinks" title="Pick Me Up 2">
+                                                         Chapter 2  
+                                                        <span  style="float:right;text-align: right;">2022-12-28</span>
+                                                        </a>
+                                                </li>
+                                                                    <li>
+                                                    <a  href="/chaptered.php?manga=11699&chapter=1" class="chplinks" title="Pick Me Up 1">
+                                                         Chapter 1  
+                                                        <span  style="float:right;text-align: right;">2022-12-28</span>
+                                                        </a>
+                                                </li>
+                    
+
+
+             </div>
+            </div>
+
+            </div>
+
+
+
+
+
+
+
+
+
+        
+<div style="clear: both;"></div> 
+                <center style="margin-bottom:20px;">
+
+
+
+<br>
+
+
+
+ 
+ <ins class="eas6a97888e2" data-zoneid="6067035"></ins> 
+ 
+
+<div style="max-width:95%;padding:10px;border-style:solid;border-width:1px;border-color:#444444;padding-right:5px;" id="discuscontainer">
+<link rel="stylesheet" href="/comments_widget.css?v=20261016v7d">
+<section id="cw-comments" class="cw widget" data-chapter="100011699" aria-labelledby="cw-title">
+  <header class="widget-head">
+    <div><p class="eyebrow">THE READING ROOM</p><div class="title-line"><h2 id="cw-title">Discussion</h2><span class="count" id="cw-total">...</span></div></div>
+    <div class="head-actions">
+      <button type="button" class="text-button" id="cw-badges" aria-label="How reader ranks work">Reader ranks</button>
+      <button type="button" class="icon-button" id="cw-notifications" aria-label="Notifications" hidden><span class="cw-notification-count" id="cw-notification-count"></span></button>
+    </div>
+  </header>
+  <div class="reactions-band">
+    <div class="reactions-copy"><strong>How was this series?</strong><small>One reaction. A thousand different feelings.</small></div>
+    <div class="reactions" aria-label="Chapter reactions">
+            <button type="button" class="reaction" data-reaction="1" aria-label="Like" aria-pressed="false"><span class="emoji" aria-hidden="true">&#128077;</span><b class="number">0</b></button>
+            <button type="button" class="reaction" data-reaction="2" aria-label="Love" aria-pressed="false"><span class="emoji" aria-hidden="true">&#10084;&#65039;</span><b class="number">0</b></button>
+            <button type="button" class="reaction" data-reaction="3" aria-label="Angry" aria-pressed="false"><span class="emoji" aria-hidden="true">&#128545;</span><b class="number">0</b></button>
+            <button type="button" class="reaction" data-reaction="4" aria-label="Sad" aria-pressed="false"><span class="emoji" aria-hidden="true">&#128546;</span><b class="number">0</b></button>
+            <button type="button" class="reaction" data-reaction="5" aria-label="Laugh" aria-pressed="false"><span class="emoji" aria-hidden="true">&#128514;</span><b class="number">0</b></button>
+          </div>
+  </div>
+  <div class="composer">
+    <div class="compose-top"><div class="identity"><span id="cw-viewer-avatar" aria-hidden="true"></span><div><span class="compose-name">Join the conversation</span><div class="compose-note" id="cw-viewer-name">Welcome, reader</div></div></div><button type="button" class="quiet-btn" id="cw-profile" aria-haspopup="dialog" hidden>Edit Profile</button></div>
+    <div id="cw-composer"></div>
+  </div>
+  <div class="discussion-toolbar">
+    <div class="sort-tabs" role="group" aria-label="Sort comments"><button type="button" data-sort="newest" aria-pressed="true">Newest</button><button type="button" data-sort="best" aria-pressed="false">Top</button><button type="button" data-sort="oldest" aria-pressed="false">Oldest</button></div>
+    <div class="tools-right"><label class="search"><input type="search" id="cw-search" maxlength="100" placeholder="Find a comment" aria-label="Search this discussion"></label><button type="button" class="manual-refresh" id="cw-refresh" aria-label="Refresh comments"></button></div>
+  </div>
+  <p id="cw-status" class="cw-status" role="status" aria-live="polite">Loading the discussion...</p>
+  <div id="cw-list" aria-label="Comment threads" aria-busy="true"></div>
+  <button type="button" id="cw-more" class="load-more" hidden>More from the discussion </button>
+  <footer class="widget-footer"><div class="cw-aux"><a href="/mycomments.php">Your Last 100 Comments</a><button type="button" id="cw-muted">Muted readers</button></div><p>No automatic refreshing. Read at your own pace.</p></footer>
+  <noscript>Please enable JavaScript to read and post comments.</noscript>
+  <dialog id="cw-dialog" class="cw-dialog" aria-labelledby="cw-dialog-title"><div class="dialog-head"><h3 id="cw-dialog-title"></h3><button type="button" id="cw-dialog-close" aria-label="Close dialog">&#215;</button></div><div id="cw-dialog-body"></div></dialog>
+  
+<dialog id="cw-gif-dialog" aria-labelledby="cw-gif-title">
+ <div class="dialog-head"><h2 id="cw-gif-title">Find your reaction.</h2><button type="button" data-close aria-label="Close GIF picker">&times;</button></div>
+ <p>Pick a GIF for that panel you cannot put into words.</p>
+ <div class="gif-tabs" role="tablist" aria-label="GIF source"><button type="button" id="cw-gif-browse-tab" role="tab" aria-selected="true" aria-controls="cw-gif-browse-panel" data-gif-tab="browse">Browse GIFs</button><button type="button" id="cw-gif-link-tab" role="tab" aria-selected="false" aria-controls="cw-gif-link-panel" data-gif-tab="link" tabindex="-1">Paste a link</button></div>
+ <div id="cw-gif-browse-panel" role="tabpanel" aria-labelledby="cw-gif-browse-tab">
+  <label class="gif-search"><input type="search" id="cw-gif-search" aria-label="Search preset GIFs" placeholder="Search anime, character, or reaction..." maxlength="80" autocomplete="off"></label>
+  <div class="gif-categories" id="cw-gif-categories" role="group" aria-label="GIF categories"></div>
+  <div class="gif-results-header"><span id="cw-gif-results-count" role="status" aria-live="polite"></span><button type="button" id="cw-gif-motion" aria-pressed="true">Pause previews</button></div>
+  <div class="gif-library-status" id="cw-gif-library-status" role="status"></div>
+  <div class="gif-grid" id="cw-gif-grid" aria-label="Preset GIFs" aria-busy="false"></div>
+  <p class="gif-scroll-status" id="cw-gif-scroll-status" role="status" aria-live="polite"></p>
+  <div class="gif-source"><span>Scroll for more. Only visible previews load.</span><a href="https://giphy.com/explore/anime-reaction" target="_blank" rel="noopener noreferrer">GIFs via GIPHY</a></div>
+ </div>
+ <div id="cw-gif-link-panel" role="tabpanel" aria-labelledby="cw-gif-link-tab" hidden><form id="cw-gif-form" novalidate>
+  <label for="cw-gif-url">GIF URL</label><input type="url" id="cw-gif-url" maxlength="400" placeholder="https://example.com/reaction.gif" aria-describedby="cw-gif-error" autocomplete="off"><span class="gif-example">Use an http:// or https:// link ending in .gif.</span>
+  <div class="dialog-actions"><button class="quiet-btn" type="button" data-close>Cancel</button><button class="primary" type="submit" id="cw-gif-insert">Insert GIF</button></div>
+ </form></div>
+ <p class="field-error" id="cw-gif-error" role="alert"></p>
+</dialog></section>
+
+
+
+
+</div>
+
+</center>
+ 
+</div>
+
+
+
+    
+<div id="footer-container" class="flex flex-col">
+	<div class="flex justify-center">
+		<a href="/index.php">
+			<img src="/img/demon-logo-sm.png" style="width: 40px; height: 40px;">
+			<img src="/img/demon-title-sm.png" style="width: 160px; height: 36px;">
+		</a>
+	</div>&nbsp;
+	<div class="flex justify-center">
+		<a href="/privacy.php"  style="text-decoration: none;color:white;">
+			Privacy Policy&nbsp;&nbsp;
+		</a>
+		<a href="#"  style="text-decoration: none;color:white;">
+			&nbsp;&nbsp;DMCA Notices&nbsp;&nbsp;
+		</a>
+		<a href="#"  style="text-decoration: none;color:white;">
+			&nbsp;&nbsp;Content Policy
+		</a>
+	</div><br>
+	<div class="flex justify-center" style="color:white;font-size: 12px;">
+	
+			© 2024 Manga Demon
+		
+	</div>
+</div>
+
+
+<div id="ajax-container"></div>
+ <div id="teaser3" style="width: 100%; text-align: center; position: fixed; bottom: 0px;left:0px; margin: 0px auto; z-index: 103; height: auto !important;">
+
+<div align="center"><span id="close-teaser" onclick="document.getElementById('teaser3').style.display = 'none';" style="cursor:pointer;"><img src="/img/btn_close.gif"></span></div>
+<div class="blox kln">
+ 
+ <ins class="eas6a97888e2" data-zoneid="6067033"></ins> 
+ 
+
+
+</div>
+
+</div> 
+
+
+
+
+</body>
+</html>
+
+    

@@ -1,0 +1,407 @@
+{"v":2,"enc":"none"}
+{
+  "version": 1,
+  "app": "Yomi",
+  "createdAt": "2026-12-17T11:05:00.000",
+  "categories": [
+    "Manhua"
+  ],
+  "manga": [
+    {
+      "sourceKey": "tachiyomi:4709139914729853090::/manga/boMxbrZ8AB8H7qMvv/chainsaw-man",
+      "sourceId": "tachiyomi:4709139914729853090",
+      "sourceMangaId": "/manga/boMxbrZ8AB8H7qMvv/chainsaw-man",
+      "sourceUrl": "/manga/boMxbrZ8AB8H7qMvv/chainsaw-man",
+      "title": "Chainsaw Man",
+      "coverUrl": "https://wp.youtube-anime.com/aln.youtube-anime.com/mcovers/m_tbs/KJErwMX9M8aXWwSsB/023.jpg?w=250",
+      "author": "Fujimoto Tatsuki",
+      "artist": "Fujimoto Tatsuki",
+      "description": "Denji has a simple dream—to live a happy and peaceful life, spending time with a",
+      "genres": [
+        "Action",
+        "Adventure",
+        "Demons"
+      ],
+      "status": "ongoing",
+      "categories": [],
+      "lastReadChapterId": "/read/boMxbrZ8AB8H7qMvv/chainsaw-man/chapter-231-sub",
+      "lastReadChapterNumber": 231.0,
+      "lastReadPage": 14,
+      "lastReadAt": "2026-03-11T22:15:35.797",
+      "addedToLibrary": "2026-01-27T22:04:55.321",
+      "chapters": [
+        {
+          "sourceChapterId": "/read/boMxbrZ8AB8H7qMvv/chainsaw-man/chapter-230-sub",
+          "title": "Chapter 230",
+          "number": 230.0,
+          "volume": null,
+          "scanlator": null,
+          "language": null,
+          "uploadDate": "2026-02-24T15:28:26.000",
+          "pageCount": 0,
+          "isRead": true,
+          "lastPageRead": 14,
+          "readAt": "2026-03-11T22:14:58.640"
+        },
+        {
+          "sourceChapterId": "/read/boMxbrZ8AB8H7qMvv/chainsaw-man/chapter-231-sub",
+          "title": "Chapter 231",
+          "number": 231.0,
+          "volume": null,
+          "scanlator": null,
+          "language": null,
+          "uploadDate": "2026-03-10T15:08:56.000",
+          "pageCount": 0,
+          "isRead": true,
+          "lastPageRead": 14,
+          "readAt": "2026-03-11T22:15:35.797"
+        },
+        {
+          "sourceChapterId": "/read/boMxbrZ8AB8H7qMvv/chainsaw-man/chapter-232-sub",
+          "title": "Chapter 232",
+          "number": 232.0,
+          "volume": null,
+          "scanlator": null,
+          "language": null,
+          "uploadDate": "2026-03-24T15:30:42.000",
+          "pageCount": 0,
+          "isRead": false,
+          "lastPageRead": 0,
+          "readAt": null
+        }
+      ]
+    },
+    {
+      "sourceKey": "tachiyomi:4709139914729853090::/manga/mRv3K23yp6AMasgYr/kage-no-jitsuryokusha-ni-naritakute-",
+      "sourceId": "tachiyomi:4709139914729853090",
+      "sourceMangaId": "/manga/mRv3K23yp6AMasgYr/kage-no-jitsuryokusha-ni-naritakute-",
+      "sourceUrl": "/manga/mRv3K23yp6AMasgYr/kage-no-jitsuryokusha-ni-naritakute-",
+      "title": "The Eminence in Shadow",
+      "coverUrl": "https://wp.youtube-anime.com/aln.youtube-anime.com/mcovers/m_tbs/Fis8b6Rpki8nvfbnF/017.jpg?w=250",
+      "author": "Sakano Anri",
+      "artist": "Sakano Anri",
+      "description": "Great heroes and diabolical villains are the types of characters that people lon",
+      "genres": [
+        "Action",
+        "Comedy",
+        "Fantasy"
+      ],
+      "status": "ongoing",
+      "categories": [],
+      "lastReadChapterId": "/read/mRv3K23yp6AMasgYr/kage-no-jitsuryokusha-ni-naritakute-/chapter-76.1-sub",
+      "lastReadChapterNumber": 76.0999984741211,
+      "lastReadPage": 5,
+      "lastReadAt": "2026-02-15T00:25:01.678",
+      "addedToLibrary": "2026-01-27T22:05:48.435",
+      "chapters": [
+        {
+          "sourceChapterId": "/read/mRv3K23yp6AMasgYr/kage-no-jitsuryokusha-ni-naritakute-/chapter-77-sub",
+          "title": "Chapter 77",
+          "number": 77.0,
+          "volume": null,
+          "scanlator": null,
+          "language": null,
+          "uploadDate": "2025-12-10T02:16:09.000",
+          "pageCount": 0,
+          "isRead": false,
+          "lastPageRead": 0,
+          "readAt": null
+        }
+      ]
+    },
+    {
+      "sourceKey": "tachiyomi:4709139914729853090::/manga/BAaPmqouaMFtsHhYL/the-glutton",
+      "sourceId": "tachiyomi:4709139914729853090",
+      "sourceMangaId": "/manga/BAaPmqouaMFtsHhYL/the-glutton",
+      "sourceUrl": "/manga/BAaPmqouaMFtsHhYL/the-glutton",
+      "title": "The Glutton: Devourer of Kings",
+      "coverUrl": "https://wp.youtube-anime.com/aln.youtube-anime.com/mcovers/m_tbs/oCtjhvKdDvgA7oKLQ/003.png?w=250",
+      "author": "Dorlag Culture (多拉格文化)",
+      "artist": "Dorlag Culture (多拉格文化)",
+      "description": "Humanity's world was destroyed by the Demon Kings. Stripped of everything, Awake",
+      "genres": [
+        "Thriller",
+        "Reincarnation",
+        "Action"
+      ],
+      "status": "ongoing",
+      "categories": [
+        "Manhua"
+      ],
+      "lastReadChapterId": "/manga/BAaPmqouaMFtsHhYL/the-glutton/chapter-1-sub",
+      "lastReadChapterNumber": 1.0,
+      "lastReadPage": 8,
+      "lastReadAt": "2026-06-22T18:30:36.129",
+      "addedToLibrary": "2026-05-05T04:55:36.067",
+      "chapters": [
+        {
+          "sourceChapterId": "/manga/BAaPmqouaMFtsHhYL/the-glutton/chapter-26-sub",
+          "title": "Chapter 26",
+          "number": 26.0,
+          "volume": null,
+          "scanlator": null,
+          "language": null,
+          "uploadDate": "2026-05-01T18:08:40.000",
+          "pageCount": 0,
+          "isRead": false,
+          "lastPageRead": 0,
+          "readAt": null
+        },
+        {
+          "sourceChapterId": "/manga/BAaPmqouaMFtsHhYL/the-glutton/chapter-25-sub",
+          "title": "Chapter 25",
+          "number": 25.0,
+          "volume": null,
+          "scanlator": null,
+          "language": null,
+          "uploadDate": "2026-04-24T21:09:43.000",
+          "pageCount": 0,
+          "isRead": false,
+          "lastPageRead": 0,
+          "readAt": null
+        }
+      ]
+    },
+    {
+      "sourceKey": "tachiyomi:6247824327199706550::/series/dungeon-odyssey",
+      "sourceId": "tachiyomi:6247824327199706550",
+      "sourceMangaId": "/series/dungeon-odyssey",
+      "sourceUrl": "/series/dungeon-odyssey",
+      "title": "Dungeon Odyssey",
+      "coverUrl": "https://cdn.asurascans.com/asura-images/covers/dungeon-odyssey.24d008.webp",
+      "author": "Glumph",
+      "artist": "Son Minwoo",
+      "description": "The descendants of mankind, born in the labyrinth and raised on the milk of mons",
+      "genres": [
+        "Action",
+        "Adventure",
+        "Fantasy"
+      ],
+      "status": "ongoing",
+      "categories": [
+        "Manhua"
+      ],
+      "lastReadChapterId": null,
+      "lastReadChapterNumber": null,
+      "lastReadPage": 0,
+      "lastReadAt": null,
+      "addedToLibrary": "2026-01-21T21:57:33.412",
+      "chapters": [
+        {
+          "sourceChapterId": "/series/dungeon-odyssey/chapter/148",
+          "title": "Chapter 148",
+          "number": 148.0,
+          "volume": null,
+          "scanlator": null,
+          "language": null,
+          "uploadDate": "2026-02-17T06:11:09.000",
+          "pageCount": 0,
+          "isRead": false,
+          "lastPageRead": 0,
+          "readAt": null
+        },
+        {
+          "sourceChapterId": "/series/dungeon-odyssey/chapter/147",
+          "title": "Chapter 147",
+          "number": 147.0,
+          "volume": null,
+          "scanlator": null,
+          "language": null,
+          "uploadDate": "2026-02-08T21:40:30.000",
+          "pageCount": 0,
+          "isRead": false,
+          "lastPageRead": 0,
+          "readAt": null
+        }
+      ]
+    },
+    {
+      "sourceKey": "tachiyomi:6247824327199706550::/series/dukedoms-legendary-prodigy",
+      "sourceId": "tachiyomi:6247824327199706550",
+      "sourceMangaId": "/series/dukedoms-legendary-prodigy",
+      "sourceUrl": "/series/dukedoms-legendary-prodigy",
+      "title": "Dukedom’s Legendary Prodigy",
+      "coverUrl": "https://gg.asuracomic.net/storage/media/370964/conversions/01K8QVP5KNJABC0G266YKHBP1E-optimized.webp",
+      "author": "_",
+      "artist": "_",
+      "description": "[By the Studio that brought you <Standard of Reincarnation and Genius Prismatic ",
+      "genres": [
+        "Manhwa",
+        "Action",
+        "Adventure"
+      ],
+      "status": "ongoing",
+      "categories": [
+        "Manhua"
+      ],
+      "lastReadChapterId": "/series/dukedoms-legendary-prodigy/chapter/34",
+      "lastReadChapterNumber": 34.0,
+      "lastReadPage": 7,
+      "lastReadAt": "2026-05-10T17:08:55.760",
+      "addedToLibrary": "2026-01-21T22:41:38.060",
+      "chapters": [
+        {
+          "sourceChapterId": "/series/dukedoms-legendary-prodigy/chapter/34",
+          "title": "Chapter 34",
+          "number": 34.0,
+          "volume": null,
+          "scanlator": null,
+          "language": null,
+          "uploadDate": "2026-02-07T00:00:00.000",
+          "pageCount": 0,
+          "isRead": false,
+          "lastPageRead": 7,
+          "readAt": "2026-05-10T17:08:55.760"
+        },
+        {
+          "sourceChapterId": "/series/dukedoms-legendary-prodigy/chapter/33",
+          "title": "Chapter 33",
+          "number": 33.0,
+          "volume": null,
+          "scanlator": null,
+          "language": null,
+          "uploadDate": "2026-01-31T00:00:00.000",
+          "pageCount": 0,
+          "isRead": false,
+          "lastPageRead": 0,
+          "readAt": null
+        }
+      ]
+    },
+    {
+      "sourceKey": "tachiyomi:8358097306709528603::{\"id\":\"156247\",\"slug\":\"blame\"}",
+      "sourceId": "tachiyomi:8358097306709528603",
+      "sourceMangaId": "{\"id\":\"156247\",\"slug\":\"blame\"}",
+      "sourceUrl": "{\"id\":\"156247\",\"slug\":\"blame\"}",
+      "title": "Blame!",
+      "coverUrl": "https://mangataro.org/content/media/174389l.webp",
+      "author": "",
+      "artist": null,
+      "description": "In an enormous steel labyrinth riddled with horrifying creatures, humanity is fo",
+      "genres": [
+        "Action",
+        "Drama",
+        "Horror"
+      ],
+      "status": "completed",
+      "categories": [],
+      "lastReadChapterId": "/read/blame/ch3-156265",
+      "lastReadChapterNumber": 3.0,
+      "lastReadPage": 12,
+      "lastReadAt": "2026-01-29T17:30:31.141",
+      "addedToLibrary": "2026-01-24T11:55:37.485",
+      "chapters": [
+        {
+          "sourceChapterId": "/read/blame/ch4-156275",
+          "title": "Chapter 4: Vol.1 LOG.4: The Administration",
+          "number": 4.0,
+          "volume": null,
+          "scanlator": null,
+          "language": null,
+          "uploadDate": "2025-01-24T11:55:39.576",
+          "pageCount": 0,
+          "isRead": false,
+          "lastPageRead": 0,
+          "readAt": null
+        },
+        {
+          "sourceChapterId": "/read/blame/ch3-156265",
+          "title": "Chapter 3: Vol.1 LOG.3: Technomads",
+          "number": 3.0,
+          "volume": null,
+          "scanlator": null,
+          "language": null,
+          "uploadDate": "2025-01-24T11:55:39.576",
+          "pageCount": 0,
+          "isRead": false,
+          "lastPageRead": 12,
+          "readAt": "2026-01-29T17:30:31.141"
+        },
+        {
+          "sourceChapterId": "/read/blame/ch2-156258",
+          "title": "Chapter 2: Vol.1 LOG.2: The Memory of Land",
+          "number": 2.0,
+          "volume": null,
+          "scanlator": null,
+          "language": null,
+          "uploadDate": "2025-01-24T11:55:39.576",
+          "pageCount": 0,
+          "isRead": true,
+          "lastPageRead": 26,
+          "readAt": "2026-01-29T17:28:47.016"
+        }
+      ]
+    },
+    {
+      "sourceKey": "tachiyomi:8358097306709528603::{\"id\":\"364973\",\"slug\":\"tsukihime%ef%bc%8da-piece-of-blue-glass-moon%ef%bc%8danthology-comic-star\"}",
+      "sourceId": "tachiyomi:8358097306709528603",
+      "sourceMangaId": "{\"id\":\"364973\",\"slug\":\"tsukihime%ef%bc%8da-piece-of-blue-glass-moon%ef%bc%8danthology-comic-star\"}",
+      "sourceUrl": "{\"id\":\"364973\",\"slug\":\"tsukihime%ef%bc%8da-piece-of-blue-glass-moon%ef%bc%8danthology-comic-star\"}",
+      "title": "Tsukihime－A piece of blue glass moon－Anthology Comic STAR",
+      "coverUrl": "https://mangataro.org/content/media/224e5168-f33a-4612-9c07-936de1dd264f.jpg",
+      "author": "Ajaraya Benbe, Ashida Yuri, Azami Masurao, Chiizuroe, Hoshi Naosuke, metalog, Niijiru, Ono Tako, Piyo, Royst, Type-Moon, Uyuki",
+      "artist": null,
+      "description": "An anthology of Tsukihime－A piece of blue glass moon－created through a collabora",
+      "genres": [
+        "4-Koma",
+        "Adventure",
+        "Anthology"
+      ],
+      "status": "completed",
+      "categories": [],
+      "lastReadChapterId": null,
+      "lastReadChapterNumber": null,
+      "lastReadPage": 0,
+      "lastReadAt": null,
+      "addedToLibrary": "2026-02-22T21:19:57.822",
+      "chapters": [
+        {
+          "sourceChapterId": "/read/tsukihime－a-piece-of-blue-glass-moon－anthology-comic-star/ch11-364995",
+          "title": "Chapter 11: Farewell, My First Love (Royst)",
+          "number": 11.0,
+          "volume": null,
+          "scanlator": "UMD",
+          "language": null,
+          "uploadDate": "2025-05-22T21:20:49.618",
+          "pageCount": 0,
+          "isRead": false,
+          "lastPageRead": 0,
+          "readAt": null
+        },
+        {
+          "sourceChapterId": "/read/tsukihime－a-piece-of-blue-glass-moon－anthology-comic-star/ch10-364993",
+          "title": "Chapter 10: The Most Suitable One Is...!? (Ono Tako)",
+          "number": 10.0,
+          "volume": null,
+          "scanlator": "UMD",
+          "language": null,
+          "uploadDate": "2025-05-22T21:20:49.618",
+          "pageCount": 0,
+          "isRead": false,
+          "lastPageRead": 0,
+          "readAt": null
+        }
+      ]
+    },
+    {
+      "sourceKey": "tachiyomi:2703831045012166262::/manga/tsuki_ga_michibiku_isekai_douchuu/",
+      "sourceId": "tachiyomi:2703831045012166262",
+      "sourceMangaId": "/manga/tsuki_ga_michibiku_isekai_douchuu/",
+      "sourceUrl": "/manga/tsuki_ga_michibiku_isekai_douchuu/",
+      "title": "Tsuki ga Michibiku Isekai Douchuu",
+      "coverUrl": "https://fmcdn.mangahere.com/store/manga/18857/ocover.jpg?token=d0af6635fb60f36abefa830e0d20651962aefb25&ttl=1776110400&v=1542704344",
+      "author": null,
+      "artist": null,
+      "description": null,
+      "genres": [],
+      "status": "unknown",
+      "categories": [],
+      "lastReadChapterId": null,
+      "lastReadChapterNumber": null,
+      "lastReadPage": 0,
+      "lastReadAt": null,
+      "addedToLibrary": "2026-04-12T22:01:31.563",
+      "chapters": []
+    }
+  ]
+}

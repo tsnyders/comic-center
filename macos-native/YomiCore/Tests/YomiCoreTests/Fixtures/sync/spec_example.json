@@ -1,0 +1,35 @@
+{
+  "v": 1,
+  "deviceId": "3f0c…",
+  "platform": "mac",
+  "writtenAt": 1766215000000,
+  "categories": [
+    { "name": "Manga", "exists": true, "order": 0, "at": 1766210000000 }
+  ],
+  "manga": [
+    {
+      "sourceKey": "mangadex::abc-123",
+      "sourceMangaId": "abc-123",
+      "title": "Berserk",
+      "coverUrl": "https://…",
+      "sourceUrl": "https://…",
+      "author": "Miura Kentarou",
+      "artist": "Miura Kentarou",
+      "inLibrary": true,
+      "libraryAt": 1766200000000,
+      "categories": ["Manga"],
+      "categoriesAt": 1766200000000,
+      "chapters": [
+        {
+          "sourceChapterId": "6310f6a1-…",
+          "number": 1.0,
+          "title": "The Black Swordsman",
+          "isRead": true,
+          "readAt": 1766214000000,
+          "lastPageRead": 0,
+          "pageAt": 1766213000000
+        }
+      ]
+    }
+  ]
+}
